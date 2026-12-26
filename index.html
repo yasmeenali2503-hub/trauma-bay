@@ -532,8 +532,8 @@ nurse.position.set(2.3,0,-1.3);nurse.rotation.y=.2;
 surgeon.position.set(0,0,-3.4);surgeon.rotation.y=0;
 
 /* Small name badge and overhead trauma light */
-box(doctor,.23,.12,.035,goldMat=-1?mat(0xd9c27b):mat(0xd9c27b),.18,1.48,.17);
-box(scene,1.8,.12,.18,redMat,0,5.8,-5);
+box(doctor,.23,.12,.035,mat(0xd9c27b),.18,1.48,.17);
+  box(scene,1.8,.12,.18,redMat,0,5.8,-5);
 const traumaGlow=new THREE.PointLight(0xff3344,1.1,10);
 traumaGlow.position.set(0,5.2,-5);scene.add(traumaGlow);
 
