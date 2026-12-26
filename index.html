@@ -20,7 +20,7 @@ a{color:var(--blue)}.wrap{max-width:1050px;margin:auto;padding:24px 18px 60px}.t
 .notice{padding:14px 16px;border-radius:12px;background:#2b1b20;border:1px solid #71383d;color:#ffd9d9;margin:14px 0}.success{background:#122b25;border-color:#28664f;color:#c8ffea}
 .meter{height:9px;background:#263747;border-radius:9px;overflow:hidden;margin:14px 0}.meter span{display:block;height:100%;background:var(--gold);width:0;transition:width .25s}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
-.pill{display:inline-block;border-radius:30px;padding:4px 9px;background:#26394c;font-size:12px}.life{color:#ff7777;letter-spacing:3px}.muted{color:var(--muted)}.small{font-size:13px}.video-box{background:linear-gradient(120deg,#263b4e,#111c28);border:1px solid var(--line);border-radius:14px;min-height:130px;display:grid;place-items:center;text-align:center;padding:22px;color:#d5e1ec}.video-box strong{display:block;font-size:21px}.foot{color:#708397;font-size:12px;text-align:center;margin-top:30px}
+.pill{display:inline-block;border-radius:30px;padding:4px 9px;background:#26394c;font-size:12px}.life{color:#ff7777;letter-spacing:3px}.muted{color:var(--muted)}.small{font-size:13px}.video-box{position:relative;background:#080e16;border:1px solid #34485b;border-radius:14px;min-height:300px;height:clamp(300px,48vw,540px);overflow:hidden;padding:0;color:#eaf3fb;text-align:left;display:block;isolation:isolate}.video-box strong{display:block;font-size:21px}.world-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}.scene-hud{position:absolute;z-index:2;left:16px;right:16px;bottom:14px;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.scene-label{max-width:min(75%,620px);padding:12px 15px;background:linear-gradient(90deg,rgba(4,10,16,.92),rgba(4,10,16,.5));border-left:3px solid var(--gold);backdrop-filter:blur(7px);border-radius:0 10px 10px 0}.scene-kicker{font-size:10px;letter-spacing:.2em;color:#f3c76b;font-weight:900}.scene-title{font-size:clamp(17px,2.4vw,26px);font-weight:900;line-height:1.1;margin:4px 0}.scene-detail{font-size:12px;color:#d5e1ec;line-height:1.35}.scene-live{font-size:10px;letter-spacing:.14em;color:#ff8585;font-weight:900;white-space:nowrap;text-shadow:0 2px 8px #000}.scene-help{position:absolute;z-index:2;top:12px;right:12px;font-size:10px;letter-spacing:.08em;color:#dbe8f3;background:#07111dbb;border:1px solid #52647788;border-radius:20px;padding:6px 9px;pointer-events:none}.scene-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#eaf3fb;background:radial-gradient(ellipse at 50% 20%,#354b5e,#0a111a 75%);text-align:center;padding:24px}.scene-fallback b{display:block;font-size:22px;margin-bottom:6px}.foot{color:#708397;font-size:12px;text-align:center;margin-top:30px}
 @media(max-width:650px){.options{grid-template-columns:1fr}.top{align-items:flex-start}.panel{padding:17px}}
 </style>
 </head>
@@ -115,16 +115,16 @@ function render(){
   $("hostAnswered").textContent=`${currentAnswers} / ${players.length}`;
   $("hostState").textContent=status==="lobby"?"Waiting":status==="finished"?"Finished":reveal?"Revealed":"Live";
   $("hostProgress").style.width=(status==="lobby"?0:((q+1)/10*100))+"%";
-  if(status==="lobby"){$("hostScene").innerHTML="<div><strong>TRAUMA ALERT</strong>Waiting for the team to assemble…</div>";$("hostQuestion").textContent="Ready to begin?";$("hostOptions").innerHTML="";$("reveal").disabled=true;$("nextQuestion").disabled=true;$("startGame").disabled=false}
-  else if(status==="finished"){$("hostScene").innerHTML="<div><strong>CASE COMPLETE</strong>Patient outcome and team performance review.</div>";$("hostQuestion").textContent="Simulation complete";$("hostOptions").innerHTML="";$("hostFeedback").classList.remove("hidden");$("hostFeedback").textContent="Take-home: match the timing and extent of surgery to physiology and injury pattern.";$("reveal").disabled=true;$("nextQuestion").disabled=true;$("startGame").disabled=true}
-  else {const item=questions[q];$("hostScene").innerHTML=`<div><strong>${esc(item.scene)}</strong>${esc(item.detail)}</div>`;$("hostQuestion").textContent=`QUESTION ${q+1}: ${item.q}`;$("hostOptions").innerHTML=item.opts.map((o,i)=>`<div class="option"><b>${"ABCD"[i]}</b>${esc(o)}</div>`).join("");$("hostFeedback").classList.toggle("hidden",!reveal);$("hostFeedback").textContent=reveal?`CORRECT ANSWER: ${"ABCD"[item.a]}. ${item.why}`:"";$("reveal").disabled=reveal;$("nextQuestion").disabled=!reveal;$("startGame").disabled=true}
+  if(status==="lobby"){$("hostScene").innerHTML="<div><strong>TRAUMA ALERT</strong>Waiting for the team to assemble…</div>";window.TraumaWorld?.mount("hostScene","arrival","AMBULANCE ARRIVAL","A critically injured patient is being brought into the resuscitation bay.");$("hostQuestion").textContent="Ready to begin?";$("hostOptions").innerHTML="";$("reveal").disabled=true;$("nextQuestion").disabled=true;$("startGame").disabled=false}
+  else if(status==="finished"){$("hostScene").innerHTML="<div><strong>CASE COMPLETE</strong>Patient outcome and team performance review.</div>";window.TraumaWorld?.mount("hostScene","complete","CASE COMPLETE","The team has completed the trauma simulation.");$("hostQuestion").textContent="Simulation complete";$("hostOptions").innerHTML="";$("hostFeedback").classList.remove("hidden");$("hostFeedback").textContent="Take-home: match the timing and extent of surgery to physiology and injury pattern.";$("reveal").disabled=true;$("nextQuestion").disabled=true;$("startGame").disabled=true}
+  else {const item=questions[q];$("hostScene").innerHTML=`<div><strong>${esc(item.scene)}</strong>${esc(item.detail)}</div>`;window.TraumaWorld?.mount("hostScene",q===0?"arrival":"case",item.scene,item.detail);$("hostQuestion").textContent=`QUESTION ${q+1}: ${item.q}`;$("hostOptions").innerHTML=item.opts.map((o,i)=>`<div class="option"><b>${"ABCD"[i]}</b>${esc(o)}</div>`).join("");$("hostFeedback").classList.toggle("hidden",!reveal);$("hostFeedback").textContent=reveal?`CORRECT ANSWER: ${"ABCD"[item.a]}. ${item.why}`:"";$("reveal").disabled=reveal;$("nextQuestion").disabled=!reveal;$("startGame").disabled=true}
   board("hostLeaderboard");
  } else {
   $("playerGreeting").textContent=`Welcome, ${player.name}`;$("playerScore").textContent=player.score;$("playerLives").textContent=player.lives? "♥ ".repeat(player.lives):"0 — REVOKED";
   $("playerQNum").textContent=status==="lobby"?"Lobby":status==="finished"?"Complete":`${q+1} / 10`;$("playerProgress").style.width=(status==="lobby"?0:((q+1)/10*100))+"%";
-  if(status==="lobby"){$("playerScene").innerHTML="<div><strong>TRAUMA ALERT</strong>Waiting for the presenter to start…</div>";$("playerQuestion").textContent="Stay ready."; $("playerOptions").innerHTML="";$("playerMessage").classList.add("hidden");$("playerFeedback").classList.add("hidden")}
-  else if(status==="finished"){$("playerScene").innerHTML="<div><strong>CASE COMPLETE</strong>Simulation finished.</div>";$("playerQuestion").textContent="The trauma team has completed the case.";$("playerOptions").innerHTML="";$("playerMessage").classList.remove("hidden");$("playerMessage").textContent="Review the leaderboard and discuss the key decisions."}
-  else {const item=questions[q];$("playerScene").innerHTML=`<div><strong>${esc(item.scene)}</strong>${esc(item.detail)}</div>`;$("playerQuestion").textContent=`QUESTION ${q+1}: ${item.q}`;
+  if(status==="lobby"){$("playerScene").innerHTML="<div><strong>TRAUMA ALERT</strong>Waiting for the presenter to start…</div>";window.TraumaWorld?.mount("playerScene","arrival","AMBULANCE ARRIVAL","The patient is approaching. Your team is on standby.");$("playerQuestion").textContent="Stay ready."; $("playerOptions").innerHTML="";$("playerMessage").classList.add("hidden");$("playerFeedback").classList.add("hidden")}
+  else if(status==="finished"){$("playerScene").innerHTML="<div><strong>CASE COMPLETE</strong>Simulation finished.</div>";window.TraumaWorld?.mount("playerScene","complete","CASE COMPLETE","The trauma team has completed the simulation.");$("playerQuestion").textContent="The trauma team has completed the case.";$("playerOptions").innerHTML="";$("playerMessage").classList.remove("hidden");$("playerMessage").textContent="Review the leaderboard and discuss the key decisions."}
+  else {const item=questions[q];$("playerScene").innerHTML=`<div><strong>${esc(item.scene)}</strong>${esc(item.detail)}</div>`;window.TraumaWorld?.mount("playerScene",q===0?"arrival":"case",item.scene,item.detail);$("playerQuestion").textContent=`QUESTION ${q+1}: ${item.q}`;
    const mine=answers.find(a=>a.player_id===player.id&&a.question_no===q);
    $("playerOptions").innerHTML=item.opts.map((o,i)=>`<button class="option ${mine&&mine.choice===i?"selected":""} ${reveal&&i===item.a?"correct":reveal&&mine&&mine.choice===i?"wrong":""}" data-choice="${i}" ${mine||reveal?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("");
    $("playerOptions").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>submitAnswer(Number(b.dataset.choice))));
@@ -187,5 +187,72 @@ $("joinCode").addEventListener("input",e=>e.target.value=e.target.value.toUpperC
 if(!configured){const n=document.createElement("div");n.className="notice";n.innerHTML="<b>Setup needed:</b> Add your Supabase project URL and anon key in index.html after following SETUP.md. This app is not connected yet."; $("landing").prepend(n)}
 })();
 </script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const worlds = new Map();
+const mat = (color, roughness=.82, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
+const M = {
+ floor:mat('#78818a'), wall:mat('#b9c2c9'), dark:mat('#18232d'), glass:new THREE.MeshStandardMaterial({color:'#31566b',roughness:.18,metalness:.2,transparent:true,opacity:.55}),
+ white:mat('#e8edf0'), steel:mat('#8c9aa5',.35,.7), red:mat('#bd2932'), blue:mat('#245b86'), navy:mat('#20384f'), skin:mat('#bd8f72'), skin2:mat('#8e624d'), black:mat('#18212a'), green:mat('#4c927e'), yellow:mat('#e8bd56'), screen:mat('#07141b'), tire:mat('#15191d'), blanket:mat('#b7c5cc')
+};
+function box(parent,x,y,z,w,h,d,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,r1,r2,h,material,segments=18,rot=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);o.position.set(x,y,z);o.rotation.z=rot;o.castShadow=true;parent.add(o);return o}
+function sphere(parent,x,y,z,rx,ry,rz,material){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),material);o.position.set(x,y,z);o.scale.set(rx,ry,rz);o.castShadow=true;parent.add(o);return o}
+function limb(parent,a,b,r,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r*.78,r,v.length(),12),material);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;parent.add(o);sphere(parent,...a,r,r,r,material);sphere(parent,...b,r,r,r,material);return o}
+function person(parent,x,z,shirt,pose='standing',skin=M.skin){const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);if(pose==='lying'){
+  // Supine patient on the trolley, viewed from the foot/side of the bed.
+  box(g,0,1.12,0,.62,.34,1.55,M.blanket);sphere(g,0,1.22,-.92,.23,.22,.23,skin);box(g,0,1.13,-.34,.57,.27,.78,shirt);limb(g,[-.2,1.15,.08],[-.22,1.1,.65],.09,shirt);limb(g,[.2,1.15,.08],[.22,1.1,.65],.09,shirt);limb(g,[-.16,1.1,.15],[-.16,1.04,.77],.07,M.black);limb(g,[.16,1.1,.15],[.16,1.04,.77],.07,M.black);
+ }else{
+  cyl(g,0,1.35,0,.25,.3,.72,shirt,18);sphere(g,0,1.88,0,.22,.26,.22,skin);box(g,0,2.08,0,.42,.09,.35,shirt);limb(g,[-.23,1.55,0],[-.35,1.05,.05],.085,shirt);limb(g,[.23,1.55,0],[.35,1.05,.05],.085,shirt);limb(g,[-.12,1.0,0],[-.14,.18,.02],.105,M.navy);limb(g,[.12,1.0,0],[.14,.18,.02],.105,M.navy);box(g,-.14,.08,.1,.18,.12,.34,M.black);box(g,.14,.08,.1,.18,.12,.34,M.black);
+ }
+ return g;
+}
+function makeAmbulance(scene){const g=new THREE.Group();g.position.set(0,0,-7.3);scene.add(g);box(g,0,1.35,0,3.25,1.75,5.5,M.white);box(g,0,2.28,-.3,2.9,.18,4.8,M.white);box(g,0,1.35,2.77,2.8,1.55,.12,M.white);box(g,0,1.48,2.85,1.0,.95,.04,M.red);box(g,0,1.0,2.93,.72,.22,.04,M.white);box(g,0,1.35,-2.79,2.5,1.45,.08,M.white);box(g,0,.85,0,3.3,.32,5.5,M.red);for(const x of [-1.22,1.22])for(const z of [-1.75,1.75]){const w=cyl(g,x,.48,z,.38,.38,.18,M.tire,20,Math.PI/2);w.rotation.x=Math.PI/2;sphere(g,x,.48,z,.17,.17,.17,M.steel)}
+ const beacon1=box(g,-.9,2.45,-.3,.55,.16,.3,mat('#d72c32',.3));const beacon2=box(g,.9,2.45,-.3,.55,.16,.3,mat('#2d6fc1',.3));return {g,beacon1,beacon2};}
+function buildWorld(container,stage,title,detail){
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#111d29');scene.fog=new THREE.Fog('#111d29',13,30);
+ const camera=new THREE.PerspectiveCamera(48,1,.1,80);camera.position.set(5.8,4.2,10.8);camera.lookAt(0,1.1,-1.1);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.domElement.className='world-canvas';container.innerHTML='';container.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight('#dcecff','#33404b',2.0));const key=new THREE.DirectionalLight('#fff0d8',3.1);key.position.set(-4,9,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);const fill=new THREE.DirectionalLight('#79a9d1',1.3);fill.position.set(5,4,-5);scene.add(fill);
+ // Emergency department room shell and illuminated ambulance entrance.
+ box(scene,0,-.18,0,18,.35,20,M.floor);box(scene,0,3.9,-9,18,7.8,.35,M.wall);box(scene,-8.8,3.9,0,.35,7.8,18,M.wall);box(scene,8.8,3.9,0,.35,7.8,18,M.wall);box(scene,0,7.8,0,18,.25,18,M.dark);
+ box(scene,-3.5,2.2,-8.72,10,4.4,.15,M.dark);box(scene,1.4,2.2,-8.6,4.6,4.4,.12,M.glass);box(scene,1.4,4.55,-8.5,4.6,.12,M.steel);box(scene,1.4,.1,-8.5,4.6,.12,M.steel);
+ // Ceiling panels, clinical wall rails and equipment.
+ for(let x=-6;x<=6;x+=3)box(scene,x,7.62,-1,1.4,.04,3.2,mat('#f3f5ee',.25));
+ box(scene,-7,1.65,-2,.08,1.7,7,M.steel);for(let z=-4;z<=1;z+=1.5)box(scene,-6.92,1.72,z,.12,.16,.65,M.white);
+ // Monitor and trolley.
+ box(scene,4.8,1.65,-1.2,1.2,1.0,.28,M.dark);box(scene,4.8,1.7,-1.03,.96,.72,.035,M.screen);for(let i=0;i<3;i++){const pts=[];for(let j=0;j<24;j++)pts.push(new THREE.Vector3(4.38+j*.036,1.63+i*.12+Math.sin(j*.9+i)*.045,-.99));const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:i===0?0x49e2a1:i===1?0x58b7ff:0xf0c45d}));scene.add(line)}
+ box(scene,4.8,1.0,-1.2,.16,.45,.18,M.steel);box(scene,4.8,.72,-1.2,.9,.12,.8,M.steel);
+ // Stretcher with wheels and patient.
+ const bed=new THREE.Group();bed.position.set(-.2,0,-1.3);scene.add(bed);box(bed,0,.95,0,1.05,.16,2.55,M.steel);box(bed,0,1.1,0,.95,.16,2.4,M.blanket);for(const x of [-.42,.42])for(const z of [-.92,.92]){cyl(bed,x,.38,z,.12,.12,.12,M.tire,16,Math.PI/2);limb(bed,[x,.9,z],[x,.42,z],.045,M.steel)}person(bed,0,0,M.blue,'lying');
+ // Paramedics and receiving trauma staff.
+ const para1=person(scene,-2.5,-1.9,M.yellow,'standing',M.skin2);const para2=person(scene,2.1,-2.6,M.green,'standing',M.skin);const nurse=person(scene,5.5,1.4,M.white,'standing',M.skin2);const doctor=person(scene,-5.1,2.3,M.white,'standing',M.skin);
+ // Trauma team ID badges and scrub caps.
+ for(const p of [para1,para2,nurse,doctor]){box(p,0,1.48,.255,.13,.18,.025,M.white,false);sphere(p,0,2.15,0,.23,.07,.23,M.blue)}
+ // Ambulance outside the open bay; red/blue beacons pulse.
+ const ambulance=makeAmbulance(scene);
+ // Red emergency light reflections and ceiling practicals.
+ const redLight=new THREE.PointLight('#ff3434',0,8);redLight.position.set(-2,4,-5);scene.add(redLight);const blueLight=new THREE.PointLight('#3e82ff',0,8);blueLight.position.set(2,4,-5);scene.add(blueLight);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,1.25,-1.6);controls.minDistance=6;controls.maxDistance=17;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.55;controls.enablePan=false;controls.update();
+ const hud=document.createElement('div');hud.className='scene-hud';hud.innerHTML=`<div class="scene-label"><div class="scene-kicker">TRAUMA BAY · LIVE SIMULATION</div><div class="scene-title"></div><div class="scene-detail"></div></div><div class="scene-live">● EMERGENCY</div>`;container.appendChild(hud);hud.querySelector('.scene-title').textContent=title||'AMBULANCE ARRIVAL';hud.querySelector('.scene-detail').textContent=detail||'The trauma team is preparing to receive the patient.';
+ const help=document.createElement('div');help.className='scene-help';help.textContent='DRAG TO LOOK AROUND';container.appendChild(help);
+ const start=performance.now();let raf=0;let stageNow=stage;const resize=()=>{const w=container.clientWidth||640,h=container.clientHeight||360;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};resize();const ro=new ResizeObserver(resize);ro.observe(container);
+ function animate(t){raf=requestAnimationFrame(animate);const sec=(t-start)/1000;controls.update();const pulse=(Math.sin(sec*7)+1)/2;ambulance.beacon1.material.emissive=new THREE.Color('#7d0000');ambulance.beacon1.material.emissiveIntensity=pulse*1.5;ambulance.beacon2.material.emissive=new THREE.Color('#001b77');ambulance.beacon2.material.emissiveIntensity=(1-pulse)*1.5;redLight.intensity=pulse*3;blueLight.intensity=(1-pulse)*3;
+  // The trolley rolls into the bay during the opening arrival sequence.
+  if(stageNow==='arrival'){bed.position.z=-3.0+Math.min(sec/5,1)*1.7;para1.position.x=-2.5+Math.sin(sec*1.1)*.08;}
+  else {bed.position.z=-1.3;}
+  renderer.render(scene,camera);
+ }
+ raf=requestAnimationFrame(animate);
+ return {scene,camera,renderer,controls,ro,hud,help,setStage(value){stageNow=value;},dispose(){cancelAnimationFrame(raf);ro.disconnect();controls.dispose();renderer.dispose();renderer.domElement.remove()}};
+}
+function mount(id,stage,title,detail){const el=document.getElementById(id);if(!el)return;const key=id;let w=worlds.get(key);if(!w){try{w=buildWorld(el,stage,title,detail);worlds.set(key,w)}catch(e){el.innerHTML=`<div class="scene-fallback"><div><b>TRAUMA BAY · 3D VIEW</b>3D graphics could not start on this device. Try a modern browser with hardware acceleration enabled.</div></div>`;console.warn(e);return}}else{w.setStage(stage);if(w.renderer.domElement.parentElement!==el)el.appendChild(w.renderer.domElement);if(!w.hud.parentElement)el.appendChild(w.hud);if(!w.help.parentElement)el.appendChild(w.help);const t=w.hud.querySelector('.scene-title'),d=w.hud.querySelector('.scene-detail');if(t)t.textContent=title||'TRAUMA BAY';if(d)d.textContent=detail||'';}
+}
+window.TraumaWorld={mount};
+</script>
+
 </body>
 </html>
