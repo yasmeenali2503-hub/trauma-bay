@@ -1197,20 +1197,36 @@ $("revealCorrect").onclick=async()=>{
 };
 
 $("nextQuestion").onclick=async()=>{
- if(currentQuestion>=questions.length-1){
-  await updateGame({status:"finished",revealed:true});
-  await showFinalResults();
-  return;
+ try {
+  if(currentQuestion>=questions.length-1){
+   await updateGame({status:"finished",revealed:true});
+   await showFinalResults();
+   return;
+  }
+
+  currentQuestion++;
+  selectedAnswer=null;
+  hasAnswered=false;
+
+  await updateGame({
+   current_q:currentQuestion,
+   revealed:false,
+   status:"active"
+  });
+
+  // Immediately update the presenter's screen
+  renderQuestion(currentQuestion);
+  questionOpenedAt=Date.now();
+  updateVitals(currentQuestion);
+
+  $("decision").classList.remove("hidden");
+
+  showToast("STAGE "+(currentQuestion+1)+" OPENED");
+
+ } catch(e) {
+  console.error("Next stage failed:",e);
+  showToast("COULD NOT ADVANCE: "+e.message);
  }
- currentQuestion++;
- selectedAnswer=null;
- hasAnswered=false;
- await updateGame({
-  current_q:currentQuestion,
-  revealed:false,
-  status:"active"
- });
- $("decision").classList.remove("hidden");
 };
 
 $("endGame").onclick=async()=>{
