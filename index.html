@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRAUMA BAY | Case 001</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#080d14;--panel:#111b27;--panel2:#172434;--line:#2a3b4e;--text:#edf3f8;--muted:#9aabba;--red:#ef5350;--gold:#f2bd57;--green:#54c69a;--blue:#6fb6ed}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1b3043 0%,var(--bg) 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:12px 17px;font-weight:750;background:var(--gold);color:#15191e}button:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#0b131d;color:var(--text);outline:none}
+a{color:var(--blue)}.wrap{max-width:1050px;margin:auto;padding:24px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:24px}
+.brand{font-size:13px;letter-spacing:.2em;color:var(--gold);font-weight:900}.live{font-size:12px;color:var(--green);letter-spacing:.12em}.hero{padding:30px 0 24px}.eyebrow{color:var(--red);font-size:12px;font-weight:900;letter-spacing:.2em}.hero h1{font-size:clamp(34px,7vw,66px);line-height:.98;margin:10px 0}.hero p{color:var(--muted);max-width:680px}
+.panel{background:linear-gradient(145deg,rgba(23,36,52,.96),rgba(13,22,33,.98));border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 18px 55px #0004}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.field{display:grid;gap:7px;margin:12px 0}.field label{font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.secondary{background:#26394c;color:var(--text);border:1px solid #40566b}.danger{background:#57252a;color:#fff}.hidden{display:none!important}
+.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#0b141e;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:110px}.stat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.stat strong{font-size:21px}
+.question{font-size:clamp(22px,4vw,34px);line-height:1.2;margin:12px 0 20px}.options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.option{text-align:left;min-height:72px;background:#142233;border:1px solid #33495f;color:var(--text);padding:15px;border-radius:12px}.option:hover:not(:disabled){border-color:var(--gold);background:#1c3044}.option b{color:var(--gold);margin-right:8px}.option.selected{border:2px solid var(--gold);background:#2a2c28}.option.correct{border:2px solid var(--green)}.option.wrong{border:2px solid var(--red)}
+.notice{padding:14px 16px;border-radius:12px;background:#2b1b20;border:1px solid #71383d;color:#ffd9d9;margin:14px 0}.success{background:#122b25;border-color:#28664f;color:#c8ffea}
+.meter{height:9px;background:#263747;border-radius:9px;overflow:hidden;margin:14px 0}.meter span{display:block;height:100%;background:var(--gold);width:0;transition:width .25s}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.pill{display:inline-block;border-radius:30px;padding:4px 9px;background:#26394c;font-size:12px}.life{color:#ff7777;letter-spacing:3px}.muted{color:var(--muted)}.small{font-size:13px}.video-box{background:linear-gradient(120deg,#263b4e,#111c28);border:1px solid var(--line);border-radius:14px;min-height:130px;display:grid;place-items:center;text-align:center;padding:22px;color:#d5e1ec}.video-box strong{display:block;font-size:21px}.foot{color:#708397;font-size:12px;text-align:center;margin-top:30px}
+@media(max-width:650px){.options{grid-template-columns:1fr}.top{align-items:flex-start}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><div class="brand">TRAUMA BAY // SIMULATION</div><div class="small muted">CASE 001 · DAMAGE CONTROL ORTHOPAEDICS</div></div><div class="live">● LIVE SESSION</div></div>
+  <section id="landing">
+    <div class="hero"><div class="eyebrow">EMERGENCY DEPARTMENT · RESUSCITATION BAY 01</div><h1>ONE PATIENT.<br> TEN DECISIONS.</h1><p>You are the trauma team. Every decision matters. Make the right calls, protect your three lives, and climb the leaderboard.</p></div>
+    <div class="grid">
+      <div class="panel"><h2>I'm presenting</h2><p class="muted small">Create a room, control the case progression and reveal answers.</p><div class="field"><label>Presenter passcode</label><input id="hostPin" type="password" placeholder="Optional room passcode"></div><button id="createRoom">Create trauma room</button><div id="createError" class="small" style="color:#ff9999;margin-top:10px"></div></div>
+      <div class="panel"><h2>I'm joining</h2><p class="muted small">Enter the room code shown by your presenter.</p><div class="field"><label>Room code</label><input id="joinCode" maxlength="6" placeholder="e.g. 4K8P2Q" autocapitalize="characters"></div><div class="field"><label>Your name / nickname</label><input id="playerName" maxlength="22" placeholder="Enter your name"></div><button id="joinRoom">Enter trauma bay</button><div id="joinError" class="small" style="color:#ff9999;margin-top:10px"></div></div>
+    </div>
+  </section>
+
+  <section id="host" class="hidden">
+    <div class="hero"><div class="eyebrow">PRESENTER CONTROL ROOM</div><h1>TRAUMA BAY</h1><p>Share this room code with participants. Advance the case when everyone has answered.</p></div>
+    <div class="panel">
+      <div class="grid"><div><div class="muted small">ROOM CODE</div><div id="hostCode" style="font-size:38px;font-weight:900;letter-spacing:.15em;color:var(--gold)">------</div><button class="secondary" id="copyCode">Copy join code</button></div><div><div class="muted small">PARTICIPANTS</div><div id="hostCount" style="font-size:38px;font-weight:900">0</div><div class="muted small">Players in the room</div></div></div>
+    </div>
+    <div class="panel">
+      <div class="stats"><div class="stat"><small>Question</small><strong id="hostQNum">Lobby</strong></div><div class="stat"><small>Answered</small><strong id="hostAnswered">0 / 0</strong></div><div class="stat"><small>State</small><strong id="hostState">Waiting</strong></div></div>
+      <div class="meter"><span id="hostProgress"></span></div>
+      <div id="hostScene" class="video-box"><div><strong>TRAUMA ALERT</strong>Waiting for the team to assemble…</div></div>
+      <h2 id="hostQuestion" class="question">Ready to begin?</h2>
+      <div id="hostOptions" class="options"></div>
+      <div id="hostFeedback" class="notice hidden"></div>
+      <div class="btnrow"><button id="startGame">Start simulation</button><button id="reveal" class="secondary" disabled>Reveal answer</button><button id="nextQuestion" disabled>Next question →</button><button id="resetRoom" class="danger secondary">End room</button></div>
+    </div>
+    <div class="panel"><h2>Live leaderboard</h2><div id="hostLeaderboard" class="muted">No participants yet.</div></div>
+  </section>
+
+  <section id="player" class="hidden">
+    <div class="hero"><div class="eyebrow">YOU ARE THE TRAUMA TEAM</div><h1 id="playerGreeting">Welcome</h1><p id="playerCaseIntro">The patient is arriving. Stand by for handover.</p></div>
+    <div class="panel">
+      <div class="stats"><div class="stat"><small>Your score</small><strong id="playerScore">0</strong></div><div class="stat"><small>Lives remaining</small><strong id="playerLives" class="life">♥ ♥ ♥</strong></div><div class="stat"><small>Question</small><strong id="playerQNum">Lobby</strong></div></div>
+      <div class="meter"><span id="playerProgress"></span></div>
+      <div id="playerScene" class="video-box"><div><strong>TRAUMA ALERT</strong>Waiting for the presenter to start…</div></div>
+      <div id="playerQuestion" class="question">Stay ready.</div>
+      <div id="playerOptions" class="options"></div>
+      <div id="playerMessage" class="notice hidden"></div>
+      <div id="playerFeedback" class="panel hidden"></div>
+      <div class="small muted" id="playerStatus">Your answers will appear here.</div>
+    </div>
+    <div class="panel"><h2>Leaderboard</h2><div id="playerLeaderboard"></div></div>
+  </section>
+  <div class="foot">Educational simulation only · Not a substitute for local trauma protocols or clinical supervision.</div>
+</div>
+<script>
+(() => {
+const SUPABASE_URL = "https://xjzzfcjlmipfqikciwko.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable__xAOFEochni_SlY6qxglvA_QJUsnOAf";
+const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PASTE_") && !SUPABASE_ANON_KEY.includes("PASTE_");
+const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const $ = id => document.getElementById(id);
+const questions = [
+{scene:"AMBULANCE HANDOVER · INITIAL OBSERVATIONS",detail:"28-year-old male · High-speed RTC · HR 132 · BP 85/55 · RR 30 · SpO₂ 90%",q:"What is your immediate priority?",opts:["Send the patient for a CT scan.","Begin the primary survey and simultaneous resuscitation.","Request urgent femoral intramedullary nailing.","Obtain complete radiographs before intervening."],a:1,why:"Use an ABCDE approach with simultaneous resuscitation and immediate treatment of life-threatening injuries."},
+{scene:"PRIMARY SURVEY · BREATHING",detail:"Respiratory distress · Hypoxaemia · Bilateral pulmonary contusions suspected",q:"What must you assess and address during the breathing assessment?",opts:["Only the femoral fracture.","Immediately reversible thoracic threats and oxygenation.","Arrange CT chest before intervention.","Proceed directly to pelvic fixation."],a:1,why:"Identify and treat immediately life-threatening thoracic problems during the primary survey."},
+{scene:"PRIMARY SURVEY · CIRCULATION",detail:"Persistent tachycardia and hypotension · Pelvis clinically unstable",q:"Where should a pelvic binder be positioned?",opts:["At the iliac crests.","At the greater trochanters.","Across the abdomen.","At the level of the umbilicus."],a:1,why:"A pelvic binder should be centred over the greater trochanters, alongside haemorrhage resuscitation."},
+{scene:"TRAUMA LABORATORY",detail:"Blood sampling underway · Assessing shock and response to resuscitation",q:"Which combination best helps assess physiological derangement and response?",opts:["Haemoglobin alone.","Lactate, base deficit, pH, temperature and coagulation, interpreted clinically.","WBC and CRP alone.","Creatinine alone."],a:1,why:"Use trends in perfusion, metabolic acidosis, temperature and coagulation alongside clinical assessment; no single result determines the strategy."},
+{scene:"RADIOLOGY · PELVIS AND FEMUR",detail:"The patient is sufficiently responsive for appropriate imaging. Review the pelvic and femoral films.",q:"Which injury combination is demonstrated in this case?",opts:["Stable pelvic injury and femoral neck fracture.","Unstable pelvic ring injury and femoral shaft fracture.","Acetabular fracture and tibial plateau fracture.","Isolated femoral shaft fracture."],a:1,why:"Recognise the injury pattern, then integrate it with haemodynamic status and associated injuries. Presenter: display your selected real radiographs here."},
+{scene:"HAEMORRHAGE CONTROL",detail:"Unstable pelvic injury · Ongoing haemodynamic compromise",q:"What is the priority?",opts:["Definitive pelvic reconstruction.","Haemorrhage control and resuscitation using the appropriate local pathway.","Immediate femoral intramedullary nailing.","CT angiography regardless of haemodynamic status."],a:1,why:"Prioritise haemorrhage control. Depending on the suspected source and local protocol, this may involve packing, angioembolisation and/or mechanical stabilisation."},
+{scene:"ORTHOPAEDIC STRATEGY",detail:"Femoral shaft fracture · Pelvic injury · Bilateral pulmonary contusions · Persistent physiological instability",q:"Which orthopaedic strategy is most appropriate while instability persists?",opts:["Early Total Care for all fractures.","Damage Control Orthopaedics.","Delay all treatment for several weeks.","Definitive fixation of every fracture immediately."],a:1,why:"DCO is appropriate in selected patients when the physiological cost of definitive surgery may not be tolerated."},
+{scene:"OPERATING ROOM · TEMPORARY STABILISATION",detail:"The patient remains physiologically compromised. The team plans initial fracture stabilisation.",q:"What is an appropriate initial approach to the femoral shaft fracture?",opts:["Definitive intramedullary nailing regardless of physiology.","Temporary external fixation as part of a staged strategy.","No fracture stabilisation under any circumstances.","Immediate complex reconstruction."],a:1,why:"Temporary external fixation can provide rapid stabilisation with a lower initial surgical burden in appropriately selected patients."},
+{scene:"ICU · REASSESSMENT",detail:"After resuscitation and damage-control procedures, haemodynamics, lactate, temperature and coagulation are improving.",q:"What should determine readiness for definitive fixation?",opts:["A fixed number of days since injury.","A single normal lactate value.","Overall physiological recovery, respiratory status, coagulation, temperature and soft tissues.","Surgeon preference alone."],a:2,why:"Conversion is based on overall physiological recovery and local injury status, not an arbitrary timeline or isolated laboratory value."},
+{scene:"FINAL TRAUMA TEAM REVIEW",detail:"Review the injury pattern, resuscitation, initial procedures and current physiological state.",q:"What is the central principle when choosing ETC versus DCO?",opts:["Every polytrauma patient requires DCO.","Every femoral shaft fracture requires immediate nailing.","Choose according to injury pattern, physiology, associated injuries and response to resuscitation.","Delay definitive surgery in every patient with chest trauma."],a:2,why:"Match the timing and extent of orthopaedic surgery to the patient's physiological reserve and overall clinical condition."}
+];
+let mode=null, room=null, player=null, roomData=null, players=[], answers=[], currentAnswer=null, startedAt=0, lastQuestionSeen=null, lastStatusSeen=null, channel=null, poll=null;
+function show(id){["landing","host","player"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function needDb(){if(!db){alert("First connect a free Supabase project. Follow SETUP.md in the download.");return false}return true}
+async function refresh(){
+ if(!room||!db)return;
+ const [{data:g},{data:p},{data:a}] = await Promise.all([
+ db.from("tb_games").select("*").eq("code",room).maybeSingle(),
+ db.from("tb_players").select("*").eq("game_code",room).order("score",{ascending:false}),
+ db.from("tb_answers").select("*").eq("game_code",room)
+ ]);
+ if(g){if(lastQuestionSeen!==g.current_q || (lastStatusSeen==='lobby' && g.status==='live')) startedAt=Date.now(); lastQuestionSeen=g.current_q; lastStatusSeen=g.status; roomData=g;players=p||[];answers=a||[];render()}
+}
+function board(target){
+ if(!players.length){$(target).innerHTML='<p class="muted">Waiting for participants…</p>';return}
+ $(target).innerHTML='<table><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Lives</th><th>Status</th></tr></thead><tbody>'+players.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td><td><span class="life">${"♥ ".repeat(Math.max(0,p.lives))}</span></td><td>${p.lives===0?'<span class="pill">Licence revoked</span>':'<span class="pill">Active</span>'}</td></tr>`).join("")+'</tbody></table>'
+}
+function render(){
+ if(!roomData)return;
+ const q=roomData.current_q, reveal=roomData.revealed, status=roomData.status;
+ if(mode==="host"){
+  $("hostCode").textContent=room;$("hostCount").textContent=players.length;
+  $("hostQNum").textContent=status==="lobby"?"Lobby":`${Math.min(q+1,10)} / 10`;
+  const currentAnswers=answers.filter(a=>a.question_no===q).length;
+  $("hostAnswered").textContent=`${currentAnswers} / ${players.length}`;
+  $("hostState").textContent=status==="lobby"?"Waiting":status==="finished"?"Finished":reveal?"Revealed":"Live";
+  $("hostProgress").style.width=(status==="lobby"?0:((q+1)/10*100))+"%";
+  if(status==="lobby"){$("hostScene").innerHTML="<div><strong>TRAUMA ALERT</strong>Waiting for the team to assemble…</div>";$("hostQuestion").textContent="Ready to begin?";$("hostOptions").innerHTML="";$("reveal").disabled=true;$("nextQuestion").disabled=true;$("startGame").disabled=false}
+  else if(status==="finished"){$("hostScene").innerHTML="<div><strong>CASE COMPLETE</strong>Patient outcome and team performance review.</div>";$("hostQuestion").textContent="Simulation complete";$("hostOptions").innerHTML="";$("hostFeedback").classList.remove("hidden");$("hostFeedback").textContent="Take-home: match the timing and extent of surgery to physiology and injury pattern.";$("reveal").disabled=true;$("nextQuestion").disabled=true;$("startGame").disabled=true}
+  else {const item=questions[q];$("hostScene").innerHTML=`<div><strong>${esc(item.scene)}</strong>${esc(item.detail)}</div>`;$("hostQuestion").textContent=`QUESTION ${q+1}: ${item.q}`;$("hostOptions").innerHTML=item.opts.map((o,i)=>`<div class="option"><b>${"ABCD"[i]}</b>${esc(o)}</div>`).join("");$("hostFeedback").classList.toggle("hidden",!reveal);$("hostFeedback").textContent=reveal?`CORRECT ANSWER: ${"ABCD"[item.a]}. ${item.why}`:"";$("reveal").disabled=reveal;$("nextQuestion").disabled=!reveal;$("startGame").disabled=true}
+  board("hostLeaderboard");
+ } else {
+  $("playerGreeting").textContent=`Welcome, ${player.name}`;$("playerScore").textContent=player.score;$("playerLives").textContent=player.lives? "♥ ".repeat(player.lives):"0 — REVOKED";
+  $("playerQNum").textContent=status==="lobby"?"Lobby":status==="finished"?"Complete":`${q+1} / 10`;$("playerProgress").style.width=(status==="lobby"?0:((q+1)/10*100))+"%";
+  if(status==="lobby"){$("playerScene").innerHTML="<div><strong>TRAUMA ALERT</strong>Waiting for the presenter to start…</div>";$("playerQuestion").textContent="Stay ready."; $("playerOptions").innerHTML="";$("playerMessage").classList.add("hidden");$("playerFeedback").classList.add("hidden")}
+  else if(status==="finished"){$("playerScene").innerHTML="<div><strong>CASE COMPLETE</strong>Simulation finished.</div>";$("playerQuestion").textContent="The trauma team has completed the case.";$("playerOptions").innerHTML="";$("playerMessage").classList.remove("hidden");$("playerMessage").textContent="Review the leaderboard and discuss the key decisions."}
+  else {const item=questions[q];$("playerScene").innerHTML=`<div><strong>${esc(item.scene)}</strong>${esc(item.detail)}</div>`;$("playerQuestion").textContent=`QUESTION ${q+1}: ${item.q}`;
+   const mine=answers.find(a=>a.player_id===player.id&&a.question_no===q);
+   $("playerOptions").innerHTML=item.opts.map((o,i)=>`<button class="option ${mine&&mine.choice===i?"selected":""} ${reveal&&i===item.a?"correct":reveal&&mine&&mine.choice===i?"wrong":""}" data-choice="${i}" ${mine||reveal?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("");
+   $("playerOptions").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>submitAnswer(Number(b.dataset.choice))));
+   $("playerMessage").classList.toggle("hidden",!mine);if(mine){$("playerMessage").className="notice "+(mine.correct?"success":"");$("playerMessage").textContent=mine.correct?`CORRECT! +${mine.points} points.`:"WRONG DECISION! ONE LIFE LOST."}
+   $("playerFeedback").classList.toggle("hidden",!reveal);$("playerFeedback").textContent=reveal?`Correct answer: ${"ABCD"[item.a]}. ${item.why}`:"";
+   $("playerStatus").textContent=mine?"Your answer is locked. Waiting for the presenter…":player.lives===0?"YOUR MEDICAL LICENCE HAS BEEN REVOKED! You can keep playing for the leaderboard.":"Choose your decision. You have one submission per question.";
+  }
+  board("playerLeaderboard");
+ }
+}
+async function createRoom(){
+ if(!needDb())return;
+ $("createError").textContent="";
+ const c=code();const {error}=await db.from("tb_games").insert({code:c,status:"lobby",current_q:0,revealed:false,host_pin:$("hostPin").value||null});
+ if(error){$("createError").textContent=error.message;return}
+ room=c;mode="host";show("host");await refresh();subscribe();
+}
+async function joinRoom(){
+ if(!needDb())return;
+ $("joinError").textContent="";
+ const c=$("joinCode").value.trim().toUpperCase(),name=$("playerName").value.trim();
+ if(c.length<4||!name){$("joinError").textContent="Enter a valid room code and your name.";return}
+ const {data:g,error:ge}=await db.from("tb_games").select("*").eq("code",c).maybeSingle();
+ if(ge||!g){$("joinError").textContent="Room not found. Check the code.";return}
+ if(g.status!=="lobby"){$("joinError").textContent="This simulation has already started.";return}
+ const {data:p,error}=await db.from("tb_players").insert({game_code:c,name,score:0,lives:3}).select().single();
+ if(error){$("joinError").textContent=error.message;return}
+ room=c;roomData=g;player=p;mode="player";show("player");await refresh();player=players.find(x=>x.id===p.id)||p;subscribe();
+}
+function subscribe(){
+ if(channel)db.removeChannel(channel);
+ channel=db.channel("trauma-"+room).on("postgres_changes",{event:"*",schema:"public",table:"tb_games",filter:`code=eq.${room}`},()=>refresh())
+ .on("postgres_changes",{event:"*",schema:"public",table:"tb_players",filter:`game_code=eq.${room}`},()=>refresh())
+ .on("postgres_changes",{event:"*",schema:"public",table:"tb_answers",filter:`game_code=eq.${room}`},()=>refresh()).subscribe();
+ if(poll)clearInterval(poll);poll=setInterval(refresh,2500);
+}
+async function submitAnswer(choice){
+ if(!player||!roomData||roomData.revealed)return;
+ const q=roomData.current_q;if(answers.some(a=>a.player_id===player.id&&a.question_no===q))return;
+ const elapsed=Math.max(0,Date.now()-startedAt);const correct=choice===questions[q].a;
+ const points=correct?Math.max(500,1000-Math.floor(elapsed/100)*10):0;
+ const newLives=Math.max(0,player.lives-(correct?0:1));
+ const {error}=await db.from("tb_answers").insert({game_code:room,player_id:player.id,question_no:q,choice,correct,elapsed_ms:elapsed,points});
+ if(error){alert(error.message);return}
+ await db.from("tb_players").update({score:player.score+points,lives:newLives}).eq("id",player.id);
+ await refresh();player=players.find(x=>x.id===player.id)||player;
+}
+async function startGame(){await db.from("tb_games").update({status:"live",current_q:0,revealed:false}).eq("code",room);startedAt=Date.now();await refresh()}
+async function reveal(){await db.from("tb_games").update({revealed:true}).eq("code",room);await refresh()}
+async function next(){
+ const q=roomData.current_q;
+ if(q>=9)await db.from("tb_games").update({status:"finished",revealed:true}).eq("code",room);
+ else await db.from("tb_games").update({current_q:q+1,revealed:false}).eq("code",room);
+ startedAt=Date.now();await refresh();
+}
+$("createRoom").onclick=createRoom;$("joinRoom").onclick=joinRoom;$("startGame").onclick=startGame;$("reveal").onclick=reveal;$("nextQuestion").onclick=next;
+$("copyCode").onclick=()=>navigator.clipboard.writeText(room);
+$("resetRoom").onclick=async()=>{if(confirm("End this room? Participants will see the simulation as finished.")){await db.from("tb_games").update({status:"finished",revealed:true}).eq("code",room);await refresh()}};
+$("joinCode").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase());
+if(!configured){const n=document.createElement("div");n.className="notice";n.innerHTML="<b>Setup needed:</b> Add your Supabase project URL and anon key in index.html after following SETUP.md. This app is not connected yet."; $("landing").prepend(n)}
+})();
+</script>
+</body>
+</html>
