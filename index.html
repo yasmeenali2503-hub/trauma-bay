@@ -1076,16 +1076,130 @@ $("closePanel").onclick=()=>$("clinicalPanel").classList.add("hidden");
 /* SUPABASE ROOM MANAGEMENT (upgraded) */
 const Q=(title,context,options,correct,explanation)=>({title,context,options,correct,explanation});
 questions.splice(0,questions.length,
-Q("Best first-line resuscitation?","BP 82/48, HR 128, unstable pelvis, deformed femur.",["2 L warmed crystalloid, then reassess","Vasopressor infusion to a MAP above 80","Balanced blood products with early haemorrhage control","Colloid bolus while awaiting cross-match"],2,"Give blood early, limit crystalloid and control the source."),
-Q("Which tranexamic acid plan?","Injury was 35 minutes ago and he is bleeding.",["1 g over 10 min now, then 1 g over 8 h","1 g only if viscoelastic testing shows lysis","1 g after surgery, then 1 g the next day","100 mg now, then 100 mg over 8 h"],0,"Give as early as possible, within 3 hours of injury."),
-Q("The binder sits over the iliac crests. What now?","He remains hypotensive.",["Leave it and add a second binder above","Remove it and obtain a pelvic CT","Tighten it where it is and recheck later","Reposition it over the greater trochanters"],3,"The binder belongs over the greater trochanters."),
-Q("What is your next action?","SpO₂ 82%, BP 60 systolic, distended neck veins, absent right breath sounds.",["Portable chest film to confirm the side","Decompress the right chest, then place a drain","Two more units, then reassess the chest","Intubate and ventilate before examining again"],1,"Tension pneumothorax is treated on clinical grounds."),
-Q("Which result needs specific correction now?","After 4 units: ionised Ca 0.9 mmol/L, K 4.6, Hb 9.0, creatinine 1.1 mg/dL.",["Potassium","Haemoglobin","Ionised calcium","Creatinine"],2,"Transfusion lowers calcium, impairing clotting and cardiac function."),
-Q("Best approach to ongoing pelvic bleeding?","Binder correct, blood running, FAST negative, still too unstable for CT.",["Preperitoneal packing or angioembolisation, whichever is fastest","Laparotomy with internal fixation of the pelvis","Repeat FAST and haemoglobin in one hour","CT angiography before any intervention"],0,"Control haemorrhage without waiting for imaging."),
-Q("Which replacement is indicated?","Still bleeding. Fibrinogen 1.1 g/L.",["Platelets alone","Crystalloid","Recombinant factor VIIa","Fibrinogen concentrate or cryoprecipitate"],3,"Replace fibrinogen in major bleeding at 1.5 g/L or less."),
-Q("Which picture favours temporary external fixation?","Choosing between early total care and damage control.",["Lactate 1.8, 36.8°C, platelets 210","Lactate 4.5 rising, 34.5°C, platelets 80","Isolated closed fracture, lactate 1.5","Age over 25, transverse fracture, lactate 1.2"],1,"Persisting shock, hypothermia and coagulopathy favour damage control."),
-Q("Most likely diagnosis?","Day 2: hypoxia, confusion and petechiae on chest and axillae.",["Pulmonary embolism from deep vein thrombosis","Transfusion-related acute lung injury","Fat embolism syndrome","Hospital-acquired pneumonia"],2,"This is the classic triad."),
-Q("Who is ready for definitive fixation?","Reassessment after damage-control surgery.",["Lactate 1.6, 36.8°C, platelets 130, no vasopressors","Normal BP on rising noradrenaline, lactate 3.8","Day 5, worsening oxygenation, lactate 2.1","Day 4, temperature 34.8°C, INR 1.8"],0,"Readiness depends on physiology, not the calendar."));
+
+questions.splice(0,questions.length,
+
+Q("Pre-hospital: how should the femur be splinted?",
+"A 28-year-old man is trapped after a road traffic collision. His pelvis and right femur appear injured. How should the femur be splinted?",
+[
+"Apply a traction splint braced against the groin",
+"Apply a well-padded splint without traction",
+"Do not splint until radiographs are obtained",
+"Manipulate the fracture to full alignment before extrication"
+],
+1,
+"Traction splints should be avoided when an associated pelvic fracture is suspected. Use a suitable splint without traction."
+),
+
+Q("Initial resuscitation: what does this response suggest?",
+"On arrival, his BP is 82/48 mmHg and HR is 128 bpm. He receives blood products and initially improves, but his BP subsequently falls again. What does this suggest?",
+[
+"He is now adequately resuscitated",
+"Pain is the main cause of his instability",
+"He needs crystalloid instead of blood",
+"He has ongoing haemorrhage"
+],
+3,
+"A transient response to resuscitation suggests continuing blood loss. He needs ongoing resuscitation and urgent haemorrhage control."
+),
+
+Q("Primary survey: where is he likely bleeding?",
+"His chest X-ray is clear, FAST examination is negative, and the pelvis is unstable. There is no obvious external bleeding. Where is the most likely bleeding source?",
+[
+"Retroperitoneum around the pelvis",
+"Pericardial sac",
+"Intracranial compartment",
+"Free peritoneal cavity"
+],
+0,
+"An unstable pelvic fracture can cause significant retroperitoneal haemorrhage. A negative FAST does not exclude retroperitoneal bleeding."
+),
+
+Q("Investigations: how would you classify him?",
+"Investigations reveal pH 7.24, lactate 5.8 mmol/L, temperature 35.2°C and INR 1.4. How would you classify his physiological state?",
+[
+"Stable and suitable for early total care",
+"Recovered following initial resuscitation",
+"Physiologically compromised",
+"Impossible to assess without CT"
+],
+2,
+"Acidosis, elevated lactate, hypothermia and coagulopathy indicate significant physiological compromise."
+),
+
+Q("Coagulopathy: what should you administer?",
+"He continues to bleed. Repeat investigations show a fibrinogen level of 1.1 g/L. What should you administer?",
+[
+"Platelets alone",
+"Fibrinogen concentrate or cryoprecipitate",
+"A crystalloid bolus",
+"Recombinant factor VIIa"
+],
+1,
+"In major bleeding, fibrinogen replacement is indicated when levels fall to 1.5 g/L or below. Use cryoprecipitate or fibrinogen concentrate according to local protocol."
+),
+
+Q("Haemorrhage control: what is the priority?",
+"He remains haemodynamically unstable despite pelvic binding and blood product resuscitation. FAST is negative. What is the priority?",
+[
+"CT angiography before further intervention",
+"Continue fluid resuscitation and observe",
+"Urgent pelvic haemorrhage control using preperitoneal packing and/or angioembolisation according to the suspected bleeding source and available resources",
+"Definitive pelvic reconstruction"
+],
+2,
+"Persistent haemodynamic instability requires urgent haemorrhage control. The appropriate intervention depends on the bleeding source, physiology and available resources."
+),
+
+Q("Strategy: what is the second-hit phenomenon?",
+"The team is discussing the timing of orthopaedic fixation. What is the second-hit phenomenon?",
+[
+"Surgical insult adding to the systemic inflammatory response following trauma",
+"A second fracture missed during the initial survey",
+"Wound infection following definitive fixation",
+"A further fall in hospital"
+],
+0,
+"Major trauma produces an initial inflammatory response. Additional surgical stress, particularly prolonged surgery in a physiologically compromised patient, can amplify this response and contribute to organ dysfunction."
+),
+
+Q("Orthopaedic strategy: how should the femur be managed?",
+"He remains cold, acidotic and physiologically unstable despite resuscitation. How should his femoral fracture be managed?",
+[
+"Immediate reamed intramedullary nailing",
+"Open reduction and plate fixation",
+"Temporary external fixation",
+"No stabilisation until discharge"
+],
+2,
+"Damage Control Orthopaedics uses rapid temporary stabilisation with minimal additional physiological insult."
+),
+
+Q("Intraoperative deterioration: what should the team do?",
+"During temporary fixation, his temperature falls to 34.4°C and lactate rises. What should the team do?",
+[
+"Complete all planned fixation",
+"Abbreviate the procedure, complete essential temporary stabilisation and transfer him to ICU",
+"Convert to an intramedullary nail",
+"Add further fracture fixation while he is anaesthetised"
+],
+1,
+"Worsening physiology indicates that the patient is not tolerating the surgical insult. Abbreviate surgery and prioritise ICU resuscitation."
+),
+
+Q("Reassessment: when can he undergo definitive fixation?",
+"Following ICU resuscitation, the orthopaedic team reassesses the patient. Which finding best supports proceeding with definitive femoral fixation?",
+[
+"Normal BP but increasing vasopressor requirements",
+"Day 3 with worsening oxygenation",
+"Temperature 35°C and INR 1.8",
+"Normalised lactate, normothermia, corrected coagulation, stable haemodynamics and satisfactory oxygenation"
+],
+3,
+"Conversion from temporary to definitive fixation should be guided by physiological recovery, not simply the number of days since injury."
+)
+
+);
 
 const V=[[150,"60/30",36,"82%","34.4°",9],[142,"70/38",34,"86%","34.7°",11],[136,"76/42",32,"89%","35.0°",12],[128,"82/48",30,"91%","35.2°",13],[114,"94/58",26,"94%","35.5°",14],[104,"102/64",22,"96%","35.8°",14],[96,"110/70",19,"97%","36.3°",15],[86,"118/74",16,"98%","36.6°",15]];
 let phase="ready",endsAt=0,offset=0,lastKey="",lastCondition=null,busy=false,done=false,muted=false,audio=null;
