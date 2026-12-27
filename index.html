@@ -1,3 +1,1078 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRAUMA BAY | Clinical Simulation</title>
+<meta name="theme-color" content="#080d14">
+
+<style>
+:root{
+  --bg:#080d14;
+  --panel:#101a26;
+  --panel2:#172433;
+  --line:#2b3b4d;
+  --text:#edf3f8;
+  --muted:#91a2b4;
+  --green:#55d6a0;
+  --red:#ff626d;
+  --amber:#f3bd61;
+  --blue:#67b9ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+  overflow:hidden;
+}
+button,input{font:inherit}
+button{
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:11px 15px;
+  background:#1b2a3a;
+  color:var(--text);
+  cursor:pointer;
+  transition:.15s;
+}
+button:hover{background:#2a4055}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:#176c58;border-color:#278b71}
+.danger{background:#792d36;border-color:#a6444d}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.upper{font-size:10px;letter-spacing:1.5px;color:var(--muted)}
+#loading{
+  position:fixed;inset:0;z-index:100;
+  background:#080d14;display:grid;place-items:center;
+  text-align:center;
+}
+.loader{
+  width:38px;height:38px;border:3px solid #26394c;
+  border-top-color:var(--green);border-radius:50%;
+  animation:spin .8s linear infinite;margin:0 auto 18px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Entry */
+#entry{
+  position:fixed;inset:0;z-index:20;
+  display:grid;place-items:center;
+  background:radial-gradient(ellipse at 50% 35%,#1a2b3b,#080d14 70%);
+  overflow:auto;padding:20px;
+}
+.entry-box{width:min(470px,100%)}
+.brand{
+  font-size:12px;letter-spacing:4px;color:var(--green);
+  margin-bottom:12px;font-weight:700;
+}
+h1{font-size:42px;line-height:1;margin:0 0 12px;letter-spacing:-2px}
+.entry-sub{color:var(--muted);line-height:1.6;margin-bottom:28px}
+.entry-panel{
+  background:#111c29;border:1px solid var(--line);
+  padding:22px;border-radius:12px;margin-top:14px;
+}
+.entry-panel h3{margin:0 0 15px;font-size:15px}
+input{
+  width:100%;padding:13px;background:#09121d;
+  border:1px solid var(--line);border-radius:7px;
+  color:white;margin:6px 0 12px;outline:none;
+}
+input:focus{border-color:var(--green)}
+.entry-actions{display:flex;gap:8px}
+.entry-actions button{flex:1}
+#entryError{color:var(--red);font-size:13px;margin-top:12px}
+
+/* Game */
+#game{position:fixed;inset:0;display:none}
+#scene{position:absolute;inset:0}
+#scene canvas{width:100%;height:100%;display:block}
+.vignette{
+  pointer-events:none;position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(3,8,14,.65),transparent 23%,transparent 68%,rgba(3,8,14,.7));
+}
+.topbar{
+  position:absolute;z-index:5;top:0;left:0;right:0;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:15px 20px;pointer-events:none;
+}
+.topbar>*{pointer-events:auto}
+.top-brand{font-size:12px;letter-spacing:2px;font-weight:800}
+.top-brand span{color:var(--green)}
+.room-label{
+  padding:8px 12px;border:1px solid #3c5063;
+  background:#0c1723d9;border-radius:6px;font-size:11px;
+}
+#monitor{
+  position:absolute;z-index:4;top:75px;left:18px;
+  width:260px;background:#08131beF;
+  border:1px solid #385063;border-radius:8px;
+  padding:13px;box-shadow:0 10px 30px #0008;
+}
+.monitor-head{display:flex;justify-content:space-between;margin-bottom:12px}
+.monitor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{border-left:3px solid var(--green);padding-left:8px}
+.metric:nth-child(2){border-color:var(--amber)}
+.metric:nth-child(3){border-color:var(--blue)}
+.metric:nth-child(4){border-color:var(--red)}
+.metric b{display:block;font-size:25px;font-weight:600}
+.metric span{font-size:9px;letter-spacing:1px;color:var(--muted)}
+.ecg{
+  width:100%;height:34px;margin-top:10px;
+  background:#071b18;border:1px solid #163d34;
+}
+.ecg svg{width:100%;height:100%}
+.ecg polyline{fill:none;stroke:#55d6a0;stroke-width:1.6}
+
+/* Clinical panels */
+#clinicalTools{
+  position:absolute;z-index:6;top:75px;right:18px;
+  display:flex;flex-direction:column;gap:8px;width:155px;
+}
+.tool-btn{
+  background:#0c1723eF;border:1px solid #3c5063;
+  text-align:left;font-size:12px;padding:12px;
+}
+.tool-btn span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+#clinicalPanel{
+  position:absolute;z-index:10;right:18px;top:75px;bottom:75px;
+  width:min(440px,calc(100vw - 36px));
+  background:#0c1723f5;border:1px solid #42576b;
+  border-radius:10px;overflow:auto;padding:20px;
+  box-shadow:0 15px 50px #000b;
+}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.panel-head h2{font-size:18px;margin:0}
+.close-btn{padding:5px 10px}
+.data-block{
+  border:1px solid #2a3b4d;border-radius:7px;
+  padding:13px;margin:10px 0;background:#111e2b;
+}
+.data-block h3{font-size:12px;color:var(--green);margin:0 0 9px}
+.data-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;border-bottom:1px solid #243242}
+.data-row:last-child{border:0}
+#xrayImage{
+  display:block;width:100%;max-height:340px;object-fit:contain;
+  background:#020508;border-radius:6px;margin-top:12px;
+}
+#xrayPlaceholder{
+  min-height:230px;background:#03070b;
+  display:grid;place-items:center;text-align:center;
+  color:var(--muted);padding:20px;border:1px dashed #405268;
+}
+.lab-table{width:100%;border-collapse:collapse;font-size:12px}
+.lab-table td{padding:9px 5px;border-bottom:1px solid #28394a}
+.lab-table td:last-child{text-align:right;font-weight:700}
+
+/* Decision area */
+#decision{
+  position:absolute;z-index:8;left:50%;bottom:22px;
+  transform:translateX(-50%);
+  width:min(680px,calc(100vw - 30px));
+  background:#0b1622f5;border:1px solid #3b5065;
+  border-radius:12px;padding:18px;
+  box-shadow:0 15px 40px #0009;
+}
+.decision-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#decisionTitle{font-size:17px;font-weight:700;margin:10px 0}
+#decisionContext{font-size:12px;line-height:1.5;color:#aebdca;margin-bottom:12px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{
+  text-align:left;padding:12px;background:#142232;
+  border:1px solid #35495e;font-size:12px;line-height:1.4;
+}
+.choice.selected{border-color:var(--green);background:#164335}
+.choice.correct{border-color:var(--green);background:#164335}
+.choice.wrong{border-color:var(--red);background:#48232b}
+#decisionFeedback{
+  font-size:12px;line-height:1.6;margin-top:12px;
+  padding:12px;background:#111e2b;border-radius:6px;
+}
+#decisionFeedback.good{border-left:3px solid var(--green)}
+#decisionFeedback.bad{border-left:3px solid var(--red)}
+#distribution{margin-top:12px}
+.dist-row{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:11px;margin:7px 0}
+.dist-track{height:9px;background:#253547;border-radius:5px;overflow:hidden}
+.dist-fill{height:100%;background:#5abf9a}
+#timer{font-size:12px;color:var(--amber);font-weight:700}
+#waiting{
+  color:var(--muted);font-size:12px;margin-top:12px;
+}
+#hostControls{
+  position:absolute;z-index:8;left:18px;bottom:20px;
+  display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100vw - 36px);
+}
+#hostControls button{font-size:11px;padding:10px}
+#playerStatus{
+  position:absolute;z-index:5;left:18px;bottom:20px;
+  background:#0b1622eF;border:1px solid #3b5065;
+  padding:10px 14px;border-radius:8px;font-size:11px;
+}
+#leaderboard{
+  position:absolute;z-index:6;left:18px;top:330px;
+  width:260px;background:#0b1622eF;
+  border:1px solid #3b5065;border-radius:8px;padding:12px;
+  max-height:240px;overflow:auto;
+}
+.leader-row{display:flex;justify-content:space-between;font-size:11px;padding:7px 0;border-bottom:1px solid #263747}
+#announcement{
+  position:absolute;z-index:15;inset:0;
+  display:grid;place-items:center;background:#030810b9;
+  text-align:center;padding:20px;
+}
+.announce-box{
+  background:#101e2b;border:1px solid #4a6379;
+  padding:30px;border-radius:12px;max-width:500px;
+}
+.announce-box h2{font-size:30px;margin:0 0 12px}
+#licenceMessage{color:var(--red);font-weight:900;letter-spacing:2px;font-size:24px}
+#finalResults{max-height:50vh;overflow:auto;text-align:left}
+#finalResults div{padding:9px;border-bottom:1px solid #304052}
+#toast{
+  position:absolute;z-index:30;top:70px;left:50%;
+  transform:translateX(-50%);padding:10px 16px;
+  border-radius:6px;background:#193d32;border:1px solid #3d9976;
+  font-size:12px;
+}
+@media(max-width:700px){
+  #monitor{top:65px;left:8px;width:165px;padding:9px}
+  .metric b{font-size:19px}
+  .metric span{font-size:8px}
+  #clinicalTools{top:65px;right:8px;width:112px}
+  .tool-btn{padding:9px;font-size:10px}
+  #leaderboard{top:265px;left:8px;width:165px;max-height:150px}
+  #decision{bottom:8px;padding:12px}
+  #choices{grid-template-columns:1fr}
+  .choice{padding:10px}
+  #hostControls{left:8px;bottom:8px}
+  #hostControls button{padding:8px;font-size:10px}
+  #playerStatus{left:8px;bottom:8px}
+  .topbar{padding:10px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="loading">
+  <div>
+    <div class="loader"></div>
+    <div class="upper">INITIALISING TRAUMA BAY</div>
+    <p class="small muted">Preparing clinical simulation...</p>
+  </div>
+</div>
+
+<div id="entry">
+  <div class="entry-box">
+    <div class="brand">AL-RISALEH · MEDICAL SIMULATION</div>
+    <h1>TRAUMA<br>BAY<span style="color:var(--green)">.</span></h1>
+    <div class="entry-sub">
+      One patient. A team under pressure. Every decision matters.
+      <br>Multiplayer trauma simulation.
+    </div>
+
+    <div class="entry-panel">
+      <h3>Presenter</h3>
+      <input id="hostName" placeholder="Presenter name" value="Presenter">
+      <button class="primary" style="width:100%" id="createRoom">CREATE SIMULATION ROOM</button>
+    </div>
+
+    <div class="entry-panel">
+      <h3>Join the trauma team</h3>
+      <input id="playerName" placeholder="Your display name">
+      <input id="roomCode" placeholder="Six-character room code" maxlength="6" style="text-transform:uppercase">
+      <button class="primary" style="width:100%" id="joinRoom">JOIN SIMULATION</button>
+    </div>
+    <div id="entryError"></div>
+    <p class="small muted" style="margin-top:18px">
+      Educational simulation only. Not intended for real-time clinical decision-making.
+    </p>
+  </div>
+</div>
+
+<div id="game">
+  <div id="scene"></div>
+  <div class="vignette"></div>
+
+  <div class="topbar">
+    <div class="top-brand">TRAUMA <span>BAY</span> / CASE 001</div>
+    <div class="room-label">ROOM <b id="roomDisplay">------</b> · <span id="roleDisplay">PARTICIPANT</span></div>
+  </div>
+
+  <div id="monitor">
+    <div class="monitor-head">
+      <span class="upper">PATIENT MONITOR</span>
+      <span style="color:var(--green);font-size:10px">● LIVE</span>
+    </div>
+    <div class="monitor-grid">
+      <div class="metric"><b id="hr">128</b><span>HEART RATE</span></div>
+      <div class="metric"><b id="bp">82/48</b><span>BP mmHg</span></div>
+      <div class="metric"><b id="rr">30</b><span>RESP RATE</span></div>
+      <div class="metric"><b id="spo2">91%</b><span>SpO₂</span></div>
+      <div class="metric"><b id="temp">35.2°</b><span>TEMPERATURE</span></div>
+      <div class="metric"><b id="gcs">13</b><span>GCS</span></div>
+    </div>
+    <div class="ecg">
+      <svg viewBox="0 0 230 34" preserveAspectRatio="none">
+        <polyline id="ecgLine" points="0,17 15,17 20,14 25,20 31,17 43,17 49,3 55,30 61,17 80,17 85,14 90,20 96,17 108,17 114,3 120,30 126,17 145,17 150,14 155,20 161,17 173,17 179,3 185,30 191,17 230,17"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="clinicalTools">
+    <button class="tool-btn" data-panel="patient">PATIENT CHART<span>History & examination</span></button>
+    <button class="tool-btn" data-panel="xray">RADIOLOGY<span>Pelvis & femur X-ray</span></button>
+    <button class="tool-btn" data-panel="labs">LABORATORY<span>Bloods & blood gas</span></button>
+    <button class="tool-btn" data-panel="timeline">CASE TIMELINE<span>Clinical progression</span></button>
+  </div>
+
+  <div id="clinicalPanel" class="hidden">
+    <div class="panel-head">
+      <h2 id="panelTitle">PATIENT CHART</h2>
+      <button class="close-btn" id="closePanel">CLOSE ✕</button>
+    </div>
+    <div id="panelContent"></div>
+  </div>
+
+  <div id="leaderboard" class="hidden">
+    <div class="upper" style="margin-bottom:8px">LIVE LEADERBOARD</div>
+    <div id="leaderRows"></div>
+  </div>
+
+  <div id="decision" class="hidden">
+    <div class="decision-top">
+      <span class="upper" id="decisionStage">DECISION 01 / 10</span>
+      <span id="timer">● READY</span>
+    </div>
+    <div id="decisionTitle"></div>
+    <div id="decisionContext"></div>
+    <div id="choices"></div>
+    <div id="decisionFeedback" class="hidden"></div>
+    <div id="distribution" class="hidden"></div>
+    <div id="waiting"></div>
+  </div>
+
+  <div id="hostControls" class="hidden">
+    <button class="primary" id="startCase">START CASE</button>
+    <button id="releaseFindings">RELEASE FINDINGS</button>
+    <button id="openQuestion">OPEN DECISION</button>
+    <button id="startTimer">START 30s TIMER</button>
+    <button id="revealAnswers">REVEAL RESULTS</button>
+    <button id="revealCorrect">REVEAL ANSWER</button>
+    <button id="nextQuestion">NEXT STAGE →</button>
+    <button class="danger" id="endGame">END SIMULATION</button>
+  </div>
+
+  <div id="playerStatus" class="hidden">
+    <span id="playerScore">0 PTS</span> ·
+    <span id="playerLives">♥ ♥ ♥</span>
+    <span id="playerState"> · WAITING</span>
+  </div>
+
+  <div id="announcement" class="hidden">
+    <div class="announce-box">
+      <div class="upper">TRAUMA BAY · CASE 001</div>
+      <h2 id="announcementTitle">SIMULATION COMPLETE</h2>
+      <div id="announcementBody"></div>
+      <button class="primary" id="closeAnnouncement" style="margin-top:18px">CONTINUE</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+/* ==========================================================
+   CONFIGURATION
+   Paste your existing Supabase URL and anon/publishable key.
+   Do NOT use your service_role or secret key here.
+========================================================== */
+
+const SUPABASE_URL = "https://xjzzfcjlmipfqikciwko.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable__xAOFEochni_SlY6qxglvA_QJUsnOAf";
+
+const configured =
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_ANON_KEY !== "PASTE_YOUR_SUPABASE_ANON_KEY";
+
+const db = configured
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+/* ==========================================================
+   CASE CONTENT
+========================================================== */
+
+const questions = [
+{
+ title:"The patient arrives in the trauma bay. What is your immediate priority?",
+ context:"A 28-year-old male is brought after a high-speed road traffic collision. He is pale, confused and tachycardic. BP 82/48 mmHg, HR 128 bpm. Suspected pelvic and femoral injuries.",
+ options:[
+  "Obtain a CT scan to define all injuries",
+  "Perform an ABCDE assessment with simultaneous resuscitation",
+  "Proceed directly to definitive femoral fixation",
+  "Obtain a complete secondary survey before intervention"
+ ],
+ correct:1,
+ explanation:"The immediate priority is structured primary survey and simultaneous resuscitation. Identify and treat immediately life-threatening problems as they are found. Imaging and definitive orthopaedic planning must not delay life-saving interventions.",
+ teaching:"Treat the patient, not the X-ray. The primary survey and resuscitation happen together."
+},
+{
+ title:"During the breathing assessment, what should the team prioritise?",
+ context:"The patient remains tachycardic and hypotensive. Respiratory rate is 30/min and SpO₂ is 91%. You are assessing for immediately life-threatening thoracic injuries.",
+ options:[
+  "Wait for a chest CT before intervening",
+  "Assess oxygenation and identify/treat reversible thoracic threats",
+  "Focus exclusively on the femoral fracture",
+  "Proceed to the secondary survey"
+ ],
+ correct:1,
+ explanation:"Assess airway and breathing, oxygenation, chest movement and breath sounds. Immediately identify and treat life-threatening thoracic problems clinically. Do not delay urgent treatment for advanced imaging.",
+ teaching:"A normal-looking limb does not exclude a life-threatening chest injury."
+},
+{
+ title:"What is the correct position for a pelvic binder?",
+ context:"There is pelvic instability and clinical concern for a significant pelvic ring injury. The patient remains haemodynamically unstable.",
+ options:[
+  "At the level of the iliac crests",
+  "Around the abdomen",
+  "Centred over the greater trochanters",
+  "Across the lower ribs"
+ ],
+ correct:2,
+ explanation:"A pelvic binder should be centred over the greater trochanters, not the iliac crests. Correct placement helps reduce pelvic volume and stabilise the pelvic ring.",
+ teaching:"Binder position matters. Greater trochanters, not iliac crests."
+},
+{
+ title:"Which findings are most useful when assessing physiological derangement?",
+ context:"Initial blood samples are available. You need to assess shock, perfusion and trauma-associated coagulopathy.",
+ options:[
+  "Haemoglobin alone",
+  "Lactate, base deficit, pH, temperature and coagulation interpreted together",
+  "White cell count alone",
+  "Creatinine alone"
+ ],
+ correct:1,
+ explanation:"Interpret the clinical picture alongside lactate, base deficit, pH, temperature and coagulation results. No single laboratory value should determine the entire treatment strategy.",
+ teaching:"Use trends and the whole physiological picture, not one isolated number."
+},
+{
+ title:"The initial pelvic radiograph demonstrates an unstable pelvic ring injury. What is the next priority?",
+ context:"The patient has a suspected pelvic haemorrhage and a femoral shaft fracture. He remains haemodynamically unstable despite initial resuscitation.",
+ options:[
+  "Send the patient for CT regardless of haemodynamic status",
+  "Prioritise haemorrhage control and resuscitation",
+  "Perform definitive femoral nailing first",
+  "Delay intervention until all laboratory results return"
+ ],
+ correct:1,
+ explanation:"In an unstable patient, haemorrhage control takes priority. Management may involve pelvic stabilisation, preperitoneal packing, angioembolisation and blood-product resuscitation according to the injury pattern and local resources.",
+ teaching:"Do not let diagnostic completeness delay haemorrhage control."
+},
+{
+ title:"The patient remains unstable. Which approach to pelvic haemorrhage is appropriate?",
+ context:"The team suspects ongoing pelvic bleeding. A binder is correctly positioned and blood-product resuscitation is underway.",
+ options:[
+  "Observe because the binder has been applied",
+  "Urgently coordinate definitive haemorrhage control based on the suspected source and available resources",
+  "Proceed with elective orthopaedic reconstruction",
+  "Wait for haemoglobin to fall further"
+ ],
+ correct:1,
+ explanation:"A binder is a temporising measure, not definitive haemorrhage control. The team must coordinate mechanical stabilisation and appropriate haemorrhage-control strategies, including packing or angioembolisation when indicated.",
+ teaching:"A binder does not replace an active haemorrhage-control plan."
+},
+{
+ title:"Which patient is most likely to benefit from damage-control orthopaedics?",
+ context:"Despite initial resuscitation, the patient has persistent physiological instability and significant associated injuries.",
+ options:[
+  "A stable patient with an isolated closed femoral fracture",
+  "A patient with ongoing shock and major associated injuries",
+  "Every patient with a femoral shaft fracture",
+  "A patient who has already fully recovered physiologically"
+ ],
+ correct:1,
+ explanation:"Damage-control orthopaedics is considered when the patient's physiology and injury burden make a prolonged definitive operation inappropriate. The decision is individualised and reassessed as resuscitation progresses.",
+ teaching:"DCO is a strategy for the physiologically compromised patient, not a universal rule."
+},
+{
+ title:"What is an appropriate initial orthopaedic strategy for the femoral shaft fracture?",
+ context:"The patient requires ongoing resuscitation and haemorrhage control. The femoral shaft fracture is mechanically unstable.",
+ options:[
+  "Immediate prolonged definitive reconstruction regardless of physiology",
+  "Temporary external fixation when appropriate as part of damage-control management",
+  "No stabilisation under any circumstances",
+  "Delay all fracture management for several weeks"
+ ],
+ correct:1,
+ explanation:"Temporary external fixation can provide rapid provisional stabilisation while limiting the physiological burden of surgery. The exact strategy depends on the patient's condition and the overall injury pattern.",
+ teaching:"The goal is appropriate temporary stabilisation while the patient recovers."
+},
+{
+ title:"When should conversion to definitive fixation be considered?",
+ context:"The patient has undergone initial haemorrhage control and temporary stabilisation. The team is reassessing readiness for definitive surgery.",
+ options:[
+  "At a fixed number of days after injury for every patient",
+  "Once the overall physiological condition has recovered sufficiently",
+  "As soon as the first normal blood pressure is recorded",
+  "Only after every injury has completely healed"
+ ],
+ correct:1,
+ explanation:"Conversion depends on the patient's overall physiological recovery, respiratory status, coagulation, temperature, soft tissues and associated injuries. Timing should not be determined by an arbitrary fixed interval.",
+ teaching:"Readiness is physiological and individualised, not simply calendar-based."
+},
+{
+ title:"How should the team choose between ETC and DCO?",
+ context:"The patient is being reassessed for definitive fracture management. The team must integrate injury pattern, physiology and response to resuscitation.",
+ options:[
+  "Use ETC for every long-bone fracture",
+  "Use DCO for every polytrauma patient",
+  "Individualise the strategy according to physiology, injury burden and response to resuscitation",
+  "Choose the strategy based only on the X-ray"
+ ],
+ correct:2,
+ explanation:"Early total care and damage-control orthopaedics are not competing universal rules. The appropriate approach depends on the patient's physiology, injury pattern, associated injuries and response to resuscitation.",
+ teaching:"The best strategy is the one that matches the patient's current physiology."
+}
+];
+
+/* ==========================================================
+   GAME STATE
+========================================================== */
+
+let gameCode = "";
+let playerId = "";
+let playerName = "";
+let isHost = false;
+let currentQuestion = -1;
+let currentGame = null;
+let currentPlayer = null;
+let timerInterval = null;
+let pollInterval = null;
+let questionOpenedAt = null;
+let selectedAnswer = null;
+let hasAnswered = false;
+let answerDistribution = [];
+let participants = [];
+let sceneReady = false;
+
+/* ==========================================================
+   THREE.JS SCENE
+========================================================== */
+
+const sceneRoot = document.getElementById("scene");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101b28);
+scene.fog = new THREE.Fog(0x101b28, 13, 42);
+
+const camera = new THREE.PerspectiveCamera(
+  65, window.innerWidth/window.innerHeight, 0.1, 100
+);
+camera.position.set(0, 2.5, 8);
+camera.lookAt(0, 1.5, -3);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:true,
+  powerPreference:"high-performance"
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+sceneRoot.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xb5d5ed,0x17202a,2));
+
+const keyLight = new THREE.DirectionalLight(0xd6e8ff,2.1);
+keyLight.position.set(4,9,5);
+keyLight.castShadow=true;
+scene.add(keyLight);
+
+const ceilingLight = new THREE.PointLight(0x9fcaff,35,20);
+ceilingLight.position.set(0,5,-2);
+scene.add(ceilingLight);
+
+const redLight = new THREE.PointLight(0x8e252b,8,9);
+redLight.position.set(-5,3,-5);
+scene.add(redLight);
+
+const blueLight = new THREE.PointLight(0x174c9c,8,9);
+blueLight.position.set(5,3,-5);
+scene.add(blueLight);
+
+function material(color,roughness=.75,metalness=.05){
+ return new THREE.MeshStandardMaterial({
+  color,roughness,metalness
+ });
+}
+
+const floorMat=material(0x263543);
+const wallMat=material(0x344554);
+const darkMat=material(0x111a23);
+const steelMat=material(0x8293a1,.35,.7);
+const whiteMat=material(0xd8e1e7);
+const greenMat=material(0x55d6a0);
+const blueMat=material(0x337bb4);
+const skinMat=material(0xb8876c);
+const uniformMat=material(0x274c5d);
+const redMat=material(0x9e3940);
+
+function addBox(parent,w,h,d,mat,x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),mat
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+function addCylinder(parent,r1,r2,h,mat,x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.CylinderGeometry(r1,r2,h,16),mat
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+function buildTraumaRoom(){
+ addBox(scene,24,.2,32,floorMat,0,-.1,-5);
+ addBox(scene,24,8,.3,wallMat,0,4,-16);
+ addBox(scene,.3,8,32,wallMat,-12,4,-5);
+ addBox(scene,.3,8,32,wallMat,12,4,-5);
+ addBox(scene,24,.3,32,darkMat,0,8,-5);
+
+ // Floor markings
+ const lineMat=material(0x8c9da7);
+ addBox(scene,.035,.012,20,lineMat,-3,.012,-5);
+ addBox(scene,.035,.012,20,lineMat,3,.012,-5);
+
+ // Ceiling lights
+ for(let x of [-7,-2,3,8]){
+  addBox(scene,2.1,.08,.7,whiteMat,x,7.7,-4);
+  const light=new THREE.PointLight(0xc8e5ff,9,10);
+  light.position.set(x,7,-4);
+  scene.add(light);
+ }
+
+ // Back equipment cabinets
+ for(let x of [-9,-7,7,9]){
+  addBox(scene,1.2,2.8,.8,darkMat,x,1.4,-14.8);
+  addBox(scene,1.05,.06,.04,steelMat,x,2.4,-14.35);
+ }
+
+ // Double doors
+ addBox(scene,4.2,3.5,.15,material(0x435768),0,1.75,-15.7);
+ addBox(scene,.08,3.5,.2,steelMat,0,1.75,-15.5);
+
+ // Wall monitors
+ for(let x of [-8,8]){
+  addBox(scene,2.4,1.4,.15,darkMat,x,4.2,-15.5);
+  addBox(scene,2.2,1.2,.05,material(0x071b1b),x,4.2,-15.38);
+  addBox(scene,1.7,.025,.01,greenMat,x,4.3,-15.32);
+ }
+
+ // Trauma trolley
+ addBox(scene,1.1,1.3,.9,steelMat,-8,.7,-6);
+ for(let y of [.15,1.25]){
+  addCylinder(scene,.06,.06,.9,steelMat,-8,y,-6);
+ }
+}
+
+function createPerson(x,z,shirt,scale=1){
+ const group=new THREE.Group();
+ group.position.set(x,0,z);
+ group.scale.setScalar(scale);
+ scene.add(group);
+
+ addBox(group,.55,.85,.3,material(shirt),0,1.25,0);
+
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.19,16,16),skinMat
+ );
+ head.position.set(0,1.85,0);
+ group.add(head);
+
+ addCylinder(group,.07,.08,.65,skinMat,-.37,1.25,0);
+ addCylinder(group,.07,.08,.65,skinMat,.37,1.25,0);
+
+ addBox(group,.2,.75,.23,darkMat,-.16,.4,0);
+ addBox(group,.2,.75,.23,darkMat,.16,.4,0);
+
+ return group;
+}
+
+function createPatient(){
+ const patient=new THREE.Group();
+ patient.position.set(0,0,-2.2);
+ scene.add(patient);
+
+ // Stretcher
+ addBox(patient,2.5,.18,1.05,steelMat,0,1.1,0);
+ addBox(patient,2.4,.1,.95,material(0x40566b),0,1.23,0);
+ for(let x of [-1,1]){
+  for(let z of [-.35,.35]){
+   addCylinder(patient,.045,.045,1.05,steelMat,x, .55,z);
+  }
+ }
+ addBox(patient,.6,.12,.75,material(0x9ba9b5),0,1.37,0);
+
+ // Patient body
+ addBox(patient,.7,.42,1.25,material(0x9ca7b0),0,1.65,-.15);
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.24,18,18),skinMat
+ );
+ head.position.set(0,1.72,.72);
+ patient.add(head);
+
+ // Legs
+ addBox(patient,.27,.28,.85,material(0x34465a),-.23,1.55,-1.1);
+ addBox(patient,.27,.28,.85,material(0x34465a),.23,1.55,-1.1);
+
+ // Arms
+ addBox(patient,.22,.2,.95,skinMat,-.52,1.55,-.05);
+ addBox(patient,.22,.2,.95,skinMat,.52,1.55,-.05);
+
+ return patient;
+}
+
+function createMonitorEquipment(){
+ // Monitor stand
+ addBox(scene,.65,1.1,.45,darkMat,3.1,1.6,-3.5);
+ addBox(scene,.7,.05,.5,steelMat,3.1,.1,-3.5);
+ addBox(scene,.95,.7,.1,darkMat,3.1,2.55,-3.5);
+ addBox(scene,.82,.55,.03,material(0x061d19),3.1,2.55,-3.42);
+
+ // Monitor waveform
+ for(let i=0;i<3;i++){
+  addBox(scene,.5,.018,.012,greenMat,3.1,2.72-i*.16,-3.39);
+ }
+
+ // IV stand
+ addCylinder(scene,.025,.025,2.7,steelMat,4.5,1.5,-2.5);
+ addCylinder(scene,.12,.12,.06,steelMat,4.5,.12,-2.5);
+ addBox(scene,.3,.4,.25,material(0x9eb9b5),4.5,2.5,-2.5);
+}
+
+buildTraumaRoom();
+createMonitorEquipment();
+
+const patientModel=createPatient();
+const paramedic1=createPerson(-1.8,-9,0x315d70,.95);
+const paramedic2=createPerson(1.8,-9,0x315d70,.95);
+const doctor1=createPerson(-2.8,-1.1,0xe0e5e9,.95);
+const doctor2=createPerson(2.6,-1.3,0x274d5c,.95);
+const nurse=createPerson(4.5,-5,0x315c6a,.9);
+
+// Ambulance outside/near entrance
+const ambulance=new THREE.Group();
+scene.add(ambulance);
+ambulance.position.set(-1,0,-19);
+addBox(ambulance,3.4,1.5,5,material(0xd8e1e5),0,1.25,0);
+addBox(ambulance,3.45,.45,1.2,material(0xc5d2d8),0,2.15,-1.4);
+addBox(ambulance,3.5,.12,1.2,redMat,0,2.2,-1.4);
+addBox(ambulance,3.55,.16,1.1,blueMat,0,2.2,-.4);
+for(let x of [-1.1,1.1]){
+ const wheel=new THREE.Mesh(
+  new THREE.CylinderGeometry(.42,.42,.22,20),
+  darkMat
+ );
+ wheel.rotation.z=Math.PI/2;
+ wheel.position.set(x,.45,1.5);
+ ambulance.add(wheel);
+}
+ambulance.visible=false;
+
+let arrivalStarted=false;
+let animationTime=0;
+
+function startArrival(){
+ if(arrivalStarted)return;
+ arrivalStarted=true;
+ ambulance.visible=true;
+ ambulance.position.z=-19;
+
+ const start=performance.now();
+ const duration=7000;
+
+ function arrivalFrame(now){
+  const p=Math.min((now-start)/duration,1);
+  ambulance.position.z=-19+p*4.5;
+  const movement=Math.sin(p*Math.PI);
+  paramedic1.position.z=-9+movement*2;
+  paramedic2.position.z=-9+movement*2;
+  patientModel.position.z=-2.2+movement*.3;
+
+  if(p<1)requestAnimationFrame(arrivalFrame);
+  else{
+   showToast("PATIENT ARRIVED · TRAUMA TEAM ACTIVATED");
+  }
+ }
+ requestAnimationFrame(arrivalFrame);
+}
+
+let cameraDrag=false;
+let previousX=0;
+let previousY=0;
+let cameraYaw=0;
+let cameraPitch=0;
+
+renderer.domElement.addEventListener("pointerdown",e=>{
+ cameraDrag=true;
+ previousX=e.clientX;
+ previousY=e.clientY;
+});
+window.addEventListener("pointerup",()=>cameraDrag=false);
+window.addEventListener("pointermove",e=>{
+ if(!cameraDrag)return;
+ const dx=e.clientX-previousX;
+ const dy=e.clientY-previousY;
+ previousX=e.clientX;
+ previousY=e.clientY;
+ cameraYaw-=dx*.003;
+ cameraPitch=Math.max(-.25,Math.min(.35,cameraPitch+dy*.002));
+ camera.rotation.order="YXZ";
+ camera.rotation.y=cameraYaw;
+ camera.rotation.x=cameraPitch;
+});
+
+const keys={};
+window.addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function animate(){
+ requestAnimationFrame(animate);
+ animationTime+=.016;
+
+ if(keys.w||keys.arrowup)camera.position.z-=.045;
+ if(keys.s||keys.arrowdown)camera.position.z+=.045;
+ if(keys.a||keys.arrowleft)camera.position.x-=.045;
+ if(keys.d||keys.arrowright)camera.position.x+=.045;
+
+ camera.position.x=Math.max(-9,Math.min(9,camera.position.x));
+ camera.position.z=Math.max(-13,Math.min(10,camera.position.z));
+
+ redLight.intensity=7+Math.sin(animationTime*3)*1.5;
+ blueLight.intensity=7+Math.sin(animationTime*3+1.5)*1.5;
+
+ renderer.render(scene,camera);
+}
+animate();
+sceneReady=true;
+
+window.addEventListener("resize",()=>{
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+/* ==========================================================
+   UI HELPERS
+========================================================== */
+
+const $=id=>document.getElementById(id);
+
+function showToast(message){
+ $("toast").textContent=message;
+ $("toast").classList.remove("hidden");
+ setTimeout(()=>$("toast").classList.add("hidden"),2600);
+}
+
+function showError(message){
+ $("entryError").textContent=message;
+}
+
+function showGame(){
+ $("entry").classList.add("hidden");
+ $("game").style.display="block";
+ $("loading").classList.add("hidden");
+ $("roomDisplay").textContent=gameCode;
+ $("roleDisplay").textContent=isHost?"PRESENTER":"PARTICIPANT";
+ if(isHost){
+  $("hostControls").classList.remove("hidden");
+  $("leaderboard").classList.remove("hidden");
+ }else{
+  $("playerStatus").classList.remove("hidden");
+ }
+ startArrival();
+}
+
+function updateVitals(stage){
+ const vitals=[
+  [128,"82/48",30,"91%", "35.2°",13],
+  [132,"78/44",32,"90%","35.1°",13],
+  [124,"86/52",28,"93%","35.2°",14],
+  [118,"90/56",26,"94%","35.3°",14],
+  [126,"84/50",29,"92%","35.2°",13],
+  [112,"94/60",25,"95%","35.4°",14],
+  [104,"102/64",22,"96%","35.6°",14],
+  [98,"108/68",20,"97%","36.0°",15],
+  [92,"112/70",18,"98%","36.3°",15],
+  [88,"116/72",18,"98%","36.5°",15]
+ ];
+ const v=vitals[Math.max(0,Math.min(stage,vitals.length-1))];
+ $("hr").textContent=v[0];
+ $("bp").textContent=v[1];
+ $("rr").textContent=v[2];
+ $("spo2").textContent=v[3];
+ $("temp").textContent=v[4];
+ $("gcs").textContent=v[5];
+}
+
+function renderPatientPanel(){
+ return `
+ <div class="data-block">
+  <h3>PATIENT IDENTIFICATION</h3>
+  <div class="data-row"><span>Age / Sex</span><b>28 / Male</b></div>
+  <div class="data-row"><span>Arrival</span><b>Emergency transfer</b></div>
+  <div class="data-row"><span>Mechanism</span><b>High-speed RTC</b></div>
+  <div class="data-row"><span>Time since injury</span><b>~35 minutes</b></div>
+ </div>
+ <div class="data-block">
+  <h3>HISTORY</h3>
+  <p class="small">Driver involved in a high-speed road traffic collision. Significant vehicle damage. Patient was extricated by emergency services. No reliable medical history available on arrival.</p>
+ </div>
+ <div class="data-block">
+  <h3>PRIMARY SURVEY · ABCDE</h3>
+  <div class="data-row"><span>A · Airway</span><b>Patent, confused speech</b></div>
+  <div class="data-row"><span>B · Breathing</span><b>RR 30, SpO₂ 91%</b></div>
+  <div class="data-row"><span>C · Circulation</span><b>HR 128, BP 82/48</b></div>
+  <div class="data-row"><span>D · Disability</span><b>GCS 13</b></div>
+  <div class="data-row"><span>E · Exposure</span><b>Cool, pale, pelvic pain</b></div>
+ </div>
+ <div class="data-block">
+  <h3>EXAMINATION</h3>
+  <div class="data-row"><span>Pelvis</span><b>Suspected instability</b></div>
+  <div class="data-row"><span>Right thigh</span><b>Deformity and swelling</b></div>
+  <div class="data-row"><span>Skin</span><b>Pale, cool, clammy</b></div>
+  <div class="data-row"><span>Peripheral pulses</span><b>Present, weak</b></div>
+ </div>
+ <div class="data-block">
+  <h3>ASSOCIATED INJURY CONCERNS</h3>
+  <p class="small">Possible pelvic haemorrhage, femoral shaft fracture and associated thoracic or abdominal injury. Further assessment is required.</p>
+ </div>`;
+}
+
+function renderLabs(){
+ return `
+ <div class="data-block">
+  <h3>INITIAL LABORATORY RESULTS</h3>
+  <table class="lab-table">
+   <tr><td>Haemoglobin</td><td>9.4 g/dL</td></tr>
+   <tr><td>Platelets</td><td>142 × 10⁹/L</td></tr>
+   <tr><td>WBC</td><td>15.2 × 10⁹/L</td></tr>
+   <tr><td>pH</td><td>7.24</td></tr>
+   <tr><td>Lactate</td><td>5.8 mmol/L</td></tr>
+   <tr><td>Base deficit</td><td>−8 mmol/L</td></tr>
+   <tr><td>INR</td><td>1.4</td></tr>
+   <tr><td>Fibrinogen</td><td>1.7 g/L</td></tr>
+   <tr><td>Creatinine</td><td>1.1 mg/dL</td></tr>
+   <tr><td>Potassium</td><td>4.6 mmol/L</td></tr>
+  </table>
+ </div>
+ <div class="data-block">
+  <h3>INTERPRETATION</h3>
+  <p class="small">The results are concerning for significant shock and physiological derangement. Interpret alongside examination, haemodynamic trends, ongoing bleeding and response to resuscitation.</p>
+ </div>
+ <div class="data-block">
+  <h3>IMPORTANT</h3>
+  <p class="small">These are fictional teaching-case values, not real patient results or universal intervention thresholds.</p>
+ </div>`;
+}
+
+function renderXray(){
+ return `
+ <div class="data-block">
+  <h3>PELVIS · AP VIEW</h3>
+  <div id="xrayPlaceholder">
+   <div>
+    <b>PELVIC RADIOGRAPH</b>
+    <p class="small">Add your real teaching X-ray at:<br><code>assets/pelvis-ap.jpg</code></p>
+   </div>
+  </div>
+  <img id="xrayImage" class="hidden" alt="Pelvic X-ray">
+  <p class="small muted">Teaching image placeholder. Replace with a properly licensed clinical teaching image.</p>
+ </div>
+ <div class="data-block">
+  <h3>FEMUR · AP VIEW</h3>
+  <div id="femurPlaceholder" class="xray-placeholder" style="min-height:180px;background:#03070b;display:grid;place-items:center;text-align:center;padding:20px;color:#91a2b4;border:1px dashed #405268">
+   <div><b>FEMORAL SHAFT RADIOGRAPH</b><p class="small">Add image at:<br><code>assets/femur-ap.jpg</code></p></div>
+  </div>
+  <img id="femurImage" class="hidden" style="width:100%;max-height:300px;object-fit:contain;background:#020508" alt="Femoral X-ray">
+ </div>
+ <div class="data-block">
+  <h3>RADIOLOGY TASK</h3>
+  <p class="small">Review the pelvic ring, alignment, symphysis, sacroiliac joints and femoral shaft. Correlate imaging with haemodynamic status.</p>
+ </div>`;
+}
+
+function renderTimeline(){
+ return `
+ <div class="data-block">
+  <h3>CASE TIMELINE</h3>
+  <div class="data-row"><span>Pre-hospital</span><b>RTC / extrication</b></div>
+  <div class="data-row"><span>Arrival</span><b>Unstable patient</b></div>
+  <div class="data-row"><span>Primary survey</span><b>ABCDE</b></div>
+  <div class="data-row"><span>Investigations</span><b>Labs / X-rays</b></div>
+  <div class="data-row"><span>Haemorrhage control</span><b>Decision required</b></div>
+  <div class="data-row"><span>Orthopaedic strategy</span><b>DCO vs ETC</b></div>
+  <div class="data-row"><span>Reassessment</span><b>Physiological recovery</b></div>
+ </div>`;
+}
+
+function openPanel(type){
+ const titles={
+  patient:"PATIENT CHART",
+  xray:"RADIOLOGY",
+  labs:"LABORATORY",
+  timeline:"CASE TIMELINE"
+ };
+ const content={
+  patient:renderPatientPanel,
+  xray:renderXray,
+  labs:renderLabs,
+  timeline:renderTimeline
+ };
+ $("panelTitle").textContent=titles[type];
+ $("panelContent").innerHTML=content[type]();
+ $("clinicalPanel").classList.remove("hidden");
+
+ if(type==="xray"){
+  loadTeachingImage("assets/pelvis-ap.jpg","xrayImage","xrayPlaceholder");
+  loadTeachingImage("assets/femur-ap.jpg","femurImage","femurPlaceholder");
+ }
+}
+
+function loadTeachingImage(src,imgId,placeholderId){
+ const img=$(imgId);
+ const test=new Image();
+ test.onload=()=>{
+  img.src=src;
+  img.classList.remove("hidden");
+  $(placeholderId).classList.add("hidden");
+ };
+ test.onerror=()=>{};
+ test.src=src;
+}
+
+document.querySelectorAll("[data-panel]").forEach(btn=>{
+ btn.addEventListener("click",()=>openPanel(btn.dataset.panel));
+});
+$("closePanel").onclick=()=>$("clinicalPanel").classList.add("hidden");
+
 /* SUPABASE ROOM MANAGEMENT (upgraded) */
 const Q=(title,context,options,correct,explanation)=>({title,context,options,correct,explanation});
 questions.splice(0,questions.length,
@@ -200,3 +1275,7 @@ async function startPolling(){
 $("loading").classList.add("hidden");
 const saved=JSON.parse(sessionStorage.getItem("tb")||"null");
 if(saved&&db){({gameCode,playerId,playerName,isHost}=saved);enter();}
+
+</script>
+</body>
+</html>
