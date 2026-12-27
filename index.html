@@ -1,31 +1,202 @@
-alter table tb_games
-  add column if not exists phase text not null default 'ready',
-  add column if not exists ends_at timestamptz,
-  add column if not exists condition int not null default 0;
+/* SUPABASE ROOM MANAGEMENT (upgraded) */
+const Q=(title,context,options,correct,explanation)=>({title,context,options,correct,explanation});
+questions.splice(0,questions.length,
+Q("Best first-line resuscitation?","BP 82/48, HR 128, unstable pelvis, deformed femur.",["2 L warmed crystalloid, then reassess","Vasopressor infusion to a MAP above 80","Balanced blood products with early haemorrhage control","Colloid bolus while awaiting cross-match"],2,"Give blood early, limit crystalloid and control the source."),
+Q("Which tranexamic acid plan?","Injury was 35 minutes ago and he is bleeding.",["1 g over 10 min now, then 1 g over 8 h","1 g only if viscoelastic testing shows lysis","1 g after surgery, then 1 g the next day","100 mg now, then 100 mg over 8 h"],0,"Give as early as possible, within 3 hours of injury."),
+Q("The binder sits over the iliac crests. What now?","He remains hypotensive.",["Leave it and add a second binder above","Remove it and obtain a pelvic CT","Tighten it where it is and recheck later","Reposition it over the greater trochanters"],3,"The binder belongs over the greater trochanters."),
+Q("What is your next action?","SpO₂ 82%, BP 60 systolic, distended neck veins, absent right breath sounds.",["Portable chest film to confirm the side","Decompress the right chest, then place a drain","Two more units, then reassess the chest","Intubate and ventilate before examining again"],1,"Tension pneumothorax is treated on clinical grounds."),
+Q("Which result needs specific correction now?","After 4 units: ionised Ca 0.9 mmol/L, K 4.6, Hb 9.0, creatinine 1.1 mg/dL.",["Potassium","Haemoglobin","Ionised calcium","Creatinine"],2,"Transfusion lowers calcium, impairing clotting and cardiac function."),
+Q("Best approach to ongoing pelvic bleeding?","Binder correct, blood running, FAST negative, still too unstable for CT.",["Preperitoneal packing or angioembolisation, whichever is fastest","Laparotomy with internal fixation of the pelvis","Repeat FAST and haemoglobin in one hour","CT angiography before any intervention"],0,"Control haemorrhage without waiting for imaging."),
+Q("Which replacement is indicated?","Still bleeding. Fibrinogen 1.1 g/L.",["Platelets alone","Crystalloid","Recombinant factor VIIa","Fibrinogen concentrate or cryoprecipitate"],3,"Replace fibrinogen in major bleeding at 1.5 g/L or less."),
+Q("Which picture favours temporary external fixation?","Choosing between early total care and damage control.",["Lactate 1.8, 36.8°C, platelets 210","Lactate 4.5 rising, 34.5°C, platelets 80","Isolated closed fracture, lactate 1.5","Age over 25, transverse fracture, lactate 1.2"],1,"Persisting shock, hypothermia and coagulopathy favour damage control."),
+Q("Most likely diagnosis?","Day 2: hypoxia, confusion and petechiae on chest and axillae.",["Pulmonary embolism from deep vein thrombosis","Transfusion-related acute lung injury","Fat embolism syndrome","Hospital-acquired pneumonia"],2,"This is the classic triad."),
+Q("Who is ready for definitive fixation?","Reassessment after damage-control surgery.",["Lactate 1.6, 36.8°C, platelets 130, no vasopressors","Normal BP on rising noradrenaline, lactate 3.8","Day 5, worsening oxygenation, lactate 2.1","Day 4, temperature 34.8°C, INR 1.8"],0,"Readiness depends on physiology, not the calendar."));
 
-create or replace function tb_now() returns timestamptz language sql volatile as 'select now()';
+const V=[[150,"60/30",36,"82%","34.4°",9],[142,"70/38",34,"86%","34.7°",11],[136,"76/42",32,"89%","35.0°",12],[128,"82/48",30,"91%","35.2°",13],[114,"94/58",26,"94%","35.5°",14],[104,"102/64",22,"96%","35.8°",14],[96,"110/70",19,"97%","36.3°",15],[86,"118/74",16,"98%","36.6°",15]];
+let phase="ready",endsAt=0,offset=0,lastKey="",lastCondition=null,busy=false,done=false,muted=false,audio=null;
 
-create or replace function tb_set_deadline() returns trigger language plpgsql as $$
-begin
-  if new.phase = 'open' and old.phase is distinct from 'open' then
-    new.ends_at := now() + interval '30 seconds';
-  end if;
-  return new;
-end $$;
-drop trigger if exists tb_deadline on tb_games;
-create trigger tb_deadline before update on tb_games for each row execute function tb_set_deadline();
+const style=document.createElement("style");
+style.textContent=`#hostControls{left:8px;right:8px;bottom:8px;max-width:none;justify-content:center}
+#decision{bottom:var(--dock,70px);max-height:calc(100dvh - var(--dock,70px) - 250px);min-height:200px;overflow:auto}
+#playerStatus{bottom:8px}#startTimer{display:none}
+.flash{animation:flash .5s 4}@keyframes flash{50%{box-shadow:0 0 0 6px #ff626d}}`;
+document.head.appendChild(style);
+function dock(){const e=$(isHost?"hostControls":"playerStatus");$("game").style.setProperty("--dock",(e.offsetHeight+18)+"px");}
+window.addEventListener("resize",dock);
+$("openQuestion").textContent="OPEN VOTING (30s)";
 
-create or replace function tb_check_answer() returns trigger language plpgsql as $$
-begin
-  if not exists (select 1 from tb_games g where g.code = new.game_code and g.current_q = new.question_no
-                 and g.phase = 'open' and now() <= g.ends_at) then
-    raise exception 'Voting is closed';
-  end if;
-  if exists (select 1 from tb_answers a where a.game_code = new.game_code
-             and a.player_id = new.player_id and a.question_no = new.question_no) then
-    raise exception 'Already answered';
-  end if;
-  return new;
-end $$;
-drop trigger if exists tb_answer_check on tb_answers;
-create trigger tb_answer_check before insert on tb_answers for each row execute function tb_check_answer();
+function unlock(){audio=audio||new AudioContext();audio.resume();}
+window.addEventListener("pointerdown",unlock);
+function tone(freqs){
+ if(!isHost||muted||!audio)return;
+ freqs.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.22;
+  o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18);});
+}
+const mute=document.createElement("button");mute.textContent="MUTE ALARMS";
+mute.onclick=()=>{muted=!muted;mute.textContent=muted?"UNMUTE ALARMS":"MUTE ALARMS";};
+$("hostControls").appendChild(mute);
+
+function setCondition(c){
+ const v=V[c+3];["hr","bp","rr","spo2","temp","gcs"].forEach((id,i)=>$(id).textContent=v[i]);
+ if(lastCondition!==null&&c!==lastCondition){
+  const worse=c<lastCondition;
+  if(worse){$("monitor").classList.remove("flash");void $("monitor").offsetWidth;$("monitor").classList.add("flash");}
+  tone(worse?[880,660,880,660,880,660]:[523,659,784]);
+  showToast(worse?"PATIENT DETERIORATING":"PATIENT IMPROVING");
+ }
+ lastCondition=c;
+}
+
+function enter(){showGame();dock();startPolling();
+ sessionStorage.setItem("tb",JSON.stringify({gameCode,playerId,playerName,isHost}));}
+async function createRoom(){
+ unlock();isHost=true;playerName=$("hostName").value.trim()||"Presenter";
+ gameCode=Math.random().toString(36).slice(2,8).toUpperCase();
+ const {error}=await db.from("tb_games").insert({code:gameCode,status:"waiting",current_q:-1,revealed:false});
+ if(error)return showError("Could not create room: "+error.message);
+ enter();
+}
+async function joinRoom(){
+ unlock();playerName=$("playerName").value.trim();gameCode=$("roomCode").value.trim().toUpperCase();
+ if(!playerName||!gameCode)return showError("Enter your name and room code.");
+ const {data:g}=await db.from("tb_games").select("code").eq("code",gameCode).maybeSingle();
+ if(!g)return showError("Room not found.");
+ const {data,error}=await db.from("tb_players").insert({game_code:gameCode,name:playerName,score:0,lives:3}).select().single();
+ if(error)return showError("Could not join: "+error.message);
+ playerId=data.id;currentPlayer=data;enter();
+}
+$("createRoom").onclick=createRoom;$("joinRoom").onclick=joinRoom;
+
+async function updateGame(f){
+ const {error}=await db.from("tb_games").update(f).eq("code",gameCode);
+ if(error)return showToast("ERROR: "+error.message);
+ await refreshGameState();
+}
+const toQuestion=n=>updateGame({status:"active",current_q:n,phase:"ready",revealed:false});
+$("startCase").onclick=()=>{if(currentQuestion<0)toQuestion(0);};
+$("releaseFindings").onclick=()=>openPanel("patient");
+$("openQuestion").onclick=async()=>{
+ if(currentQuestion<0)await toQuestion(0);
+ if(phase==="ready")await updateGame({phase:"open"});
+};
+$("revealAnswers").onclick=()=>{if(phase!=="answer"&&currentQuestion>=0)updateGame({phase:"results"});};
+$("revealCorrect").onclick=async()=>{
+ if(phase==="answer"||currentQuestion<0)return;
+ await updateGame({phase:"locked"});
+ const {counts}=await getDistribution(),top=Math.max(...counts);
+ const good=top>0&&counts[questions[currentQuestion].correct]===top&&counts.filter(c=>c===top).length===1;
+ const c=Math.max(-3,Math.min(4,(currentGame.condition||0)+(good?1:-1)));
+ await updateGame({phase:"answer",revealed:true,condition:c});
+};
+$("nextQuestion").onclick=()=>currentQuestion>=questions.length-1?updateGame({status:"finished"}):toQuestion(currentQuestion+1);
+$("endGame").onclick=()=>updateGame({status:"finished"});
+$("closeAnnouncement").onclick=()=>$("announcement").classList.add("hidden");
+
+function renderQuestion(){
+ const q=questions[currentQuestion];
+ $("decision").classList.remove("hidden");
+ $("decisionStage").textContent=`DECISION ${currentQuestion+1} / ${questions.length}`;
+ $("decisionTitle").textContent=q.title;$("decisionContext").textContent=q.context;
+ $("choices").innerHTML="";
+ q.options.forEach((o,i)=>{const b=document.createElement("button");b.className="choice";
+  b.textContent="ABCD"[i]+". "+o;b.onclick=()=>submitAnswer(i);$("choices").appendChild(b);});
+}
+const timeLeft=()=>Math.max(0,Math.ceil((endsAt-Date.now()-offset)/1000));
+function paint(){
+ if(currentQuestion<0)return;
+ const open=phase==="open"&&timeLeft()>0;
+ $("timer").textContent=open?"⏱ "+timeLeft()+"s":phase==="ready"?"● READY":"VOTING CLOSED";
+ document.querySelectorAll(".choice").forEach((b,i)=>{
+  b.disabled=isHost||hasAnswered||!open;
+  b.classList.toggle("selected",i===selectedAnswer);
+  b.classList.toggle("correct",phase==="answer"&&i===questions[currentQuestion].correct);
+ });
+ $("waiting").textContent=hasAnswered?"Answer submitted.":open?"Vote now.":"";
+}
+setInterval(paint,500);
+
+async function submitAnswer(i){
+ if(isHost||hasAnswered||phase!=="open"||!timeLeft())return;
+ hasAnswered=true;selectedAnswer=i;paint();
+ const correct=i===questions[currentQuestion].correct,left=timeLeft();
+ const points=correct?500+Math.round(500*Math.min(left,30)/30):0;
+ const {error}=await db.from("tb_answers").insert({game_code:gameCode,player_id:playerId,question_no:currentQuestion,choice:i,correct,elapsed_ms:Math.max(0,30-left)*1000,points});
+ if(error){hasAnswered=false;selectedAnswer=null;return showToast(error.message);}
+ const lives=Math.max(0,(currentPlayer.lives??3)-(correct?0:1));
+ const {data}=await db.from("tb_players").update({score:(currentPlayer.score||0)+points,lives}).eq("id",playerId).select().single();
+ if(data)currentPlayer=data;
+}
+function updatePlayerStatus(){
+ if(!currentPlayer||phase==="open"||phase==="results"||phase==="locked")return;
+ const l=currentPlayer.lives??3;
+ $("playerScore").textContent=(currentPlayer.score||0)+" PTS";
+ $("playerLives").textContent="♥ ".repeat(l)+"♡ ".repeat(3-l);
+ $("playerState").textContent=l?" · ACTIVE":" · LICENCE REVOKED";
+}
+async function getDistribution(){
+ const {data}=await db.from("tb_answers").select("choice").eq("game_code",gameCode).eq("question_no",currentQuestion);
+ const counts=[0,0,0,0];(data||[]).forEach(a=>counts[a.choice]++);
+ return {counts,total:(data||[]).length};
+}
+async function showReveal(){
+ const {counts,total}=await getDistribution();
+ $("distribution").innerHTML=`<div class="upper">${total} RESPONSES</div>`+counts.map((n,i)=>{const p=total?Math.round(n/total*100):0;
+  return `<div class="dist-row"><span>${"ABCD"[i]} · ${n}</span><div class="dist-track"><div class="dist-fill" style="width:${p}%"></div></div><b>${p}%</b></div>`;}).join("");
+ $("distribution").classList.remove("hidden");
+ const q=questions[currentQuestion],f=$("decisionFeedback");
+ f.className=phase==="answer"?"good":"hidden";
+ f.innerHTML=`<b>Correct: ${"ABCD"[q.correct]}.</b> ${q.explanation}`;
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");}
+async function refreshLeaderboard(){
+ const {data}=await db.from("tb_players").select("*").eq("game_code",gameCode).order("score",{ascending:false});
+ participants=data||[];
+ $("leaderRows").innerHTML=participants.map((p,i)=>`<div class="leader-row"><span>${i+1}. ${escapeHTML(p.name)}</span><b>${p.score||0}</b></div>`).join("");
+ if(!isHost){currentPlayer=participants.find(p=>p.id===playerId)||currentPlayer;updatePlayerStatus();}
+}
+async function refreshGameState(){
+ while(busy)await new Promise(r=>setTimeout(r,100));
+ busy=true;
+ try{
+  const {data:g}=await db.from("tb_games").select("*").eq("code",gameCode).maybeSingle();
+  if(!g)return;
+  currentGame=g;phase=g.phase;endsAt=Date.parse(g.ends_at)||0;
+  const changed=g.current_q!==currentQuestion;
+  if(changed){
+   currentQuestion=g.current_q;hasAnswered=false;selectedAnswer=null;lastKey="";
+   if(currentQuestion>=0){
+    renderQuestion();
+    if(!isHost){const {data:a}=await db.from("tb_answers").select("choice").eq("player_id",playerId).eq("question_no",currentQuestion).maybeSingle();
+     if(a){hasAnswered=true;selectedAnswer=a.choice;}}
+   }
+  }
+  setCondition(g.condition||0);
+  if(currentQuestion>=0&&phase!==lastKey){
+   const first=lastKey==="";lastKey=phase;
+   if(phase==="results"||phase==="answer")await showReveal();
+   else{$("distribution").classList.add("hidden");$("decisionFeedback").className="hidden";}
+   if(phase==="answer"&&!first&&!isHost&&currentPlayer.lives===0){
+    $("announcementTitle").textContent="MEDICAL LICENCE REVOKED!";
+    $("announcementBody").textContent="Your lives are gone. Keep playing and redeem yourself.";
+    $("announcement").classList.remove("hidden");
+   }
+  }
+  paint();await refreshLeaderboard();
+  if(g.status==="finished"&&!done){
+   done=true;
+   $("announcementTitle").textContent="SIMULATION COMPLETE";
+   $("announcementBody").innerHTML='<div id="finalResults">'+participants.map((p,i)=>`<div>${i+1}. ${escapeHTML(p.name)}: ${p.score||0} points</div>`).join("")+'</div>';
+   $("announcement").classList.remove("hidden");
+   sessionStorage.removeItem("tb");
+  }
+ }finally{busy=false;}
+}
+async function startPolling(){
+ const {data}=await db.rpc("tb_now");
+ if(data)offset=Date.parse(data)-Date.now();
+ refreshGameState();pollInterval=setInterval(refreshGameState,1500);
+}
+
+$("loading").classList.add("hidden");
+const saved=JSON.parse(sessionStorage.getItem("tb")||"null");
+if(saved&&db){({gameCode,playerId,playerName,isHost}=saved);enter();}
